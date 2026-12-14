@@ -286,7 +286,7 @@
       <td class="eff">${OTHER.filter(k => r.tt[k]).map(k => `${SHORT[k]} <b>${r.tt[k]}</b>`).join(' · ')}</td>
       <td class="muted">${esc(r.sc.unique_text || '')}</td></tr>`;
     const head = '<table class="sc-table"><thead><tr><th>Card</th><th>Rarity / type</th><th class="num">SP bonus</th><th>From</th><th>Also (MLB)</th><th>Unique effect</th></tr></thead><tbody>';
-    const grp = (label, list, open) => list.length ? `<details ${open ? 'open' : ''}><summary><b>${label}</b> <span class="muted">(${list.length})</span></summary>${head}${list.map(tr).join('')}</tbody></table></details>` : '';
+    const grp = (label, list, open) => list.length ? `<details ${open ? 'open' : ''}><summary><b>${label}</b> <span class="muted">(${list.length})</span></summary><div class="tscroll">${head}${list.map(tr).join('')}</tbody></table></div></details>` : '';
     const ssr = rows.filter(r => r.sc.rarity === 'SSR');
     host.innerHTML = grp('SSR, +2', ssr.filter(r => r.sp >= 2), true) + grp('SSR, +1', ssr.filter(r => r.sp === 1), false) + grp('SR, +1', rows.filter(r => r.sc.rarity !== 'SSR'), false);
     host.querySelectorAll('a[data-id]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); openCard(+a.dataset.id); }));

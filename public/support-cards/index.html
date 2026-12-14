@@ -16,7 +16,7 @@
     .sc-links a { color: #58a6ff; text-decoration: none; } .sc-links a:hover { text-decoration: underline; }
     .sc-sep { color: var(--border); }
     .sc-pagefilters { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-    .sc-flabel { font-size: 12px; font-weight: 600; white-space: nowrap; }
+    .sc-flabel { font-size: 12px; font-weight: 600; }
     .sc-pagefilters .filters { padding: 6px 12px; flex: 1; border-style: dashed; }
     .sc-panel { background: var(--bg-card); border: 1px solid var(--border); border-radius: 6px; padding: 14px 16px; margin: 0 auto 16px; max-width: 1400px; scroll-margin-top: 130px; }
     .sc-panel > summary.section-heading { font-size: 15px; margin: 0; }
@@ -31,6 +31,32 @@
     #out-wrap { max-height: 70vh; overflow: auto; border: 1px solid var(--border); border-radius: 4px; }
     #out-wrap thead th { position: sticky; top: 0; background: var(--bg-card); z-index: 1; box-shadow: 0 1px 0 var(--border); }
     #sp-list details { background: transparent; }
+    /* ---- containment: wide tables scroll inside their panel, never widen the page ---- */
+    main.sc-w, .sc-panel, .sc-top, .sc-w { min-width: 0; box-sizing: border-box; }
+    #table-wrap, .tscroll { overflow-x: auto; }
+    .filter-item { min-width: 0; } .filter-input, .filter-select { max-width: 100%; }
+    /* ---- phones / small tablets ---- */
+    @media (max-width: 760px) {
+      body { padding: 12px; }
+      .sc-top { position: static; margin: 0 0 12px; padding: 0 0 10px; }
+      .sc-pagefilters { flex-direction: column; align-items: stretch; gap: 6px; }
+      .sc-pagefilters .filters, .sc-sectionfilters { padding: 8px; gap: 8px; }
+      .sc-sectionfilters::before { flex-basis: 100%; }
+      .sc-panel { padding: 10px; scroll-margin-top: 8px; }
+      .sc-panel > summary.section-heading { font-size: 14px; }
+      .sc-tag { display: none; }
+      .sc-nav { gap: 6px 14px; } .sc-links { gap: 8px 14px; }
+      .page-header-top { flex-wrap: wrap; gap: 4px 12px; }
+      #table-wrap table.sc-table { min-width: 980px; }
+      #table-wrap td.eff { min-width: 210px; }
+      #table-wrap td:last-child { min-width: 320px; }
+      #sp-list table.sc-table { min-width: 560px; }
+      #out-wrap { max-height: 60vh; }
+      #out-wrap table.sc-table { min-width: 560px; }
+      /* keep the card name visible while scrolling sideways */
+      .sc-table th:first-child, .sc-table td:first-child { position: sticky; left: 0; background: var(--bg-card); z-index: 1; min-width: 150px; }
+      .sc-table tr.detail td:first-child { position: static; }
+    }
     .us-note { color: var(--text-muted); font-size: 12px; line-height: 1.5; margin: 0 0 12px; }
     table.sc-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     .sc-table th { text-align: left; color: var(--text-muted); font-weight: normal; font-size: 11px; padding: 6px; border-bottom: 1px solid var(--border); cursor: pointer; user-select: none; }
