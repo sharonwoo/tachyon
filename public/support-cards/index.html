@@ -6,7 +6,31 @@
   <title>Support Cards - Tachyon</title>
   <link rel="stylesheet" href="/style.css">
   <style>
-    .sc-wrap { max-width: 1400px; margin: 0 auto 24px; }
+    /* ---- layout: one width for every block, panels, sticky nav/filters ---- */
+    .sc-w { max-width: 1400px; margin-left: auto; margin-right: auto; }
+    .page-header.sc-w { margin-bottom: 8px; }
+    .sc-top { position: sticky; top: 0; z-index: 20; background: var(--bg); padding: 6px 0 10px; margin: 0 -24px 14px; padding-left: 24px; padding-right: 24px; border-bottom: 1px solid var(--border); }
+    .sc-nav { display: flex; gap: 8px 20px; flex-wrap: wrap; align-items: baseline; justify-content: space-between; margin-bottom: 8px; }
+    .sc-blurb { color: var(--text-muted); font-size: 12px; }
+    .sc-links { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; }
+    .sc-links a { color: #58a6ff; text-decoration: none; } .sc-links a:hover { text-decoration: underline; }
+    .sc-sep { color: var(--border); }
+    .sc-pagefilters { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .sc-flabel { font-size: 12px; font-weight: 600; white-space: nowrap; }
+    .sc-pagefilters .filters { padding: 6px 12px; flex: 1; border-style: dashed; }
+    .sc-panel { background: var(--bg-card); border: 1px solid var(--border); border-radius: 6px; padding: 14px 16px; margin: 0 auto 16px; max-width: 1400px; scroll-margin-top: 130px; }
+    .sc-panel > summary.section-heading { font-size: 15px; margin: 0; }
+    .sc-panel[open] > summary.section-heading { margin-bottom: 10px; }
+    .sc-tag { font-size: 10px; font-weight: normal; color: var(--text-muted); border: 1px solid var(--border); border-radius: 8px; padding: 0 7px; margin-left: 6px; vertical-align: 1px; }
+    .sc-sectionfilters { background: transparent; border: 1px dashed var(--border); padding: 8px 12px; margin-bottom: 10px; }
+    .sc-sectionfilters::before { content: "Section filters"; font-size: 11px; font-weight: 600; color: var(--text); align-self: center; margin-right: 4px; }
+    .sc-panel .us-note { max-width: none; }
+    .sc-why { border-left: 3px solid #58a6ff; background: #58a6ff14; border-radius: 0 4px 4px 0; padding: 6px 12px; margin: 0 0 10px; font-size: 12px; line-height: 1.5; }
+    .sc-panel a:not(.nav-link) { color: inherit; text-decoration: underline dotted; }
+    .sc-table th.num { text-align: right; }
+    #out-wrap { max-height: 70vh; overflow: auto; border: 1px solid var(--border); border-radius: 4px; }
+    #out-wrap thead th { position: sticky; top: 0; background: var(--bg-card); z-index: 1; box-shadow: 0 1px 0 var(--border); }
+    #sp-list details { background: transparent; }
     .us-note { color: var(--text-muted); font-size: 12px; line-height: 1.5; margin: 0 0 12px; }
     table.sc-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     .sc-table th { text-align: left; color: var(--text-muted); font-weight: normal; font-size: 11px; padding: 6px; border-bottom: 1px solid var(--border); cursor: pointer; user-select: none; }
@@ -47,7 +71,7 @@
   </style>
 </head>
 <body>
-  <header class="page-header">
+  <header class="page-header sc-w">
     <div class="page-header-top">
       <h1>Support Cards</h1>
       <a href="/" class="nav-link">&larr; Tachyon</a>
@@ -55,18 +79,27 @@
     <div id="summary" class="summary"></div>
   </header>
 
-  <section class="filter-section">
-    <div id="filters" class="filters"></div>
-  </section>
+  <div class="sc-top">
+    <nav class="sc-nav sc-w">
+      <span class="sc-blurb">Compare support cards for Grand Masters: per-stat training output, a card-by-card comparison including race bonus, and a reference list of cards with SP bonus.</span>
+      <span class="sc-links">
+        <a href="#sec-out" data-sec="sec-out">Training output per card</a>
+        <a href="#sec-all" data-sec="sec-all">All support cards</a>
+        <a href="#sec-sp" data-sec="sec-sp">SP bonus cards reference list</a>
+        <span class="sc-sep">|</span>
+        <a href="#" id="sc-collapse">Collapse all</a>
+        <a href="#" id="sc-expand">Expand all</a>
+      </span>
+    </nav>
+    <div class="sc-pagefilters sc-w">
+      <span class="sc-flabel">Page filters <span class="muted">(apply to Training output per card and All support cards)</span></span>
+      <div id="filters" class="filters"></div>
+    </div>
+  </div>
 
-  <section class="sc-wrap">
-    <h3 class="section-heading">Skill Point Bonus cards</h3>
-    <details class="us-more"><summary>Notes</summary><p class="us-note">Every released card with Skill Point Bonus (+SP per training the card is at), MLB totals. <strong>From</strong> splits the card's own effect from its unique effect; "gauge 80+" means the unique part needs that friendship gauge. Click a card to jump to it in the main table below.</p></details>
-    <div id="sp-list"></div>
-  </section>
-
-  <section class="sc-wrap">
-    <h3 class="section-heading">Training output per card (Grand Masters, facility Lv5)</h3>
+  <main class="sc-w">
+  <details class="sc-panel" id="sec-out" open>
+    <summary class="section-heading">Training output per card <span class="muted">Grand Masters, facility Lv5</span> <span class="sc-tag">page filters + section filters</span></summary>
     <details class="us-more"><summary>How this is calculated</summary><p class="us-note">
       Stats a card gives per training in Grand Masters at facility Lv5, <strong>per stat</strong>, at MLB totals including its unique effect (gauge-gated parts counted as reached).
       Per facility: <code>(base + the card's stat bonus for that stat) &times; mood &times; (1 + Training Eff.) &times; (1 + Friendship) &times; (1 + 0.05 &times; cards present)</code>
@@ -79,46 +112,13 @@
       weights and the Friendship bonus everywhere (assumed); in the own-facility view you pick the facility. Uses the rarity, released and search filters at the top of the page;
       click a column to sort.
     </p></details>
-    <div id="out-filters" class="filters" style="margin-bottom:8px"></div>
+    <div id="out-filters" class="filters sc-sectionfilters"></div>
     <div id="out-wrap"></div>
-  </section>
+  </details>
 
-  <section class="sc-wrap">
-    <h3 class="section-heading">Race bonus explainer</h3>
-    <p class="us-note">
-      <strong>How it works.</strong> Race bonus multiplies a race's stat and skill point rewards, then the result is rounded down:
-      <code>reward = floor(base &times; (1 + race bonus))</code>. A G1's base of +10 stat / +45 SP becomes +12 / +54 at 20%, +13 / +60 at 34%,
-      +15 / +67 at 50% and +16 / +75 at 67%.
-    </p>
-    <p class="us-note">
-      <strong>Break points: 20 / 34 / 50 / 67%.</strong> Because of the round-down, a payout only changes when base &times; multiplier crosses a whole number,
-      e.g. the +3 all-stats Career event is 3 &times; 1.34 = 4.02 (so +4 from 34%) and 3 &times; 1.67 = 5.01 (so +5 from 67%). Bonus between break points
-      is mostly wasted on small base values.
-    </p>
-    <p class="us-note">
-      <strong>Darley Arabian (Grand Masters ancestor).</strong> Her Divine Wisdom gives +35% race bonus for one turn, including the year-end races.
-      Treated here as <em>multiplicative</em> with the deck's race bonus:
-      <code>effective = (1 + deck) &times; 1.35 &minus; 1</code>. A 20% deck becomes 62%; a 34% deck becomes 80.9%; a 0% deck becomes 35%.
-    </p>
-    <p class="us-note">
-      <strong>Worked example</strong> (base +20 to every stat and +100 SP, one race):
-    </p>
-    <table class="sc-table" style="max-width:640px">
-      <thead><tr><th>Deck</th><th class="num">Effective RB</th><th class="num">Stats each</th><th class="num">SP</th></tr></thead>
-      <tbody>
-        <tr><td>20%, no Darley</td><td class="num">20%</td><td class="num">24</td><td class="num">120</td></tr>
-        <tr><td>34%, no Darley</td><td class="num">34%</td><td class="num">26</td><td class="num">134</td></tr>
-        <tr><td>20% + Darley</td><td class="num">62%</td><td class="num">32</td><td class="num">162</td></tr>
-        <tr><td>34% + Darley</td><td class="num">80.9%</td><td class="num">36</td><td class="num">180</td></tr>
-      </tbody>
-    </table>
-    <p class="us-note" style="margin-top:8px">
-      With Darley, a 34% deck over a 20% one is +4 per stat (+20 total) and +18 SP per race; Darley herself is worth more (+8 stats, +42 SP on a 20% deck)
-      but only lasts one turn. Assumes one round-down on the combined total.
-    </p>
-  </section>
-
-  <section class="sc-wrap">
+  <details class="sc-panel" id="sec-all" open>
+    <summary class="section-heading">All support cards <span class="sc-tag">page filters + section filters</span></summary>
+    <p class="sc-why"><strong>Why race bonus is listed:</strong> it multiplies each race's stat and SP rewards (rounded down), so payouts only step up at 20 / 34 / 50 / 67%: aim for the next break point rather than "as much as possible". Darley Arabian's one-turn +35% multiplies the deck's bonus, <code>(1 + deck) &times; 1.35 &minus; 1</code>, so a 20% deck acts as 62% for the year-end races.</p>
     <details class="us-more"><summary>Notes</summary><p class="us-note">
       A skill "fits" if its
       condition doesn't rule out the chosen category and style. <strong>Value</strong> applies the uma page's calibrated weights to each
@@ -127,11 +127,16 @@
       late-race acceleration golds are typically the worst return per SP. Hints are random among a card's hint skills, so
       <strong>useful hints</strong> = share of its hint skills that fit your setup.
     </p></details>
-    <h3 class="section-heading">All support cards</h3>
-    <div id="table-filters" class="filters" style="margin-bottom:8px"></div>
+    <div id="table-filters" class="filters sc-sectionfilters"></div>
     <div id="count" class="timeline-count" style="margin:0 0 8px"></div>
     <div id="table-wrap"></div>
-  </section>
+  </details>
+  <details class="sc-panel" id="sec-sp" open>
+    <summary class="section-heading">SP bonus cards reference list <span class="sc-tag">no filters</span></summary>
+    <details class="us-more"><summary>Notes</summary><p class="us-note">Every released card with Skill Point Bonus (+SP per training the card is at), MLB totals. <strong>From</strong> splits the card's own effect from its unique effect; "gauge 80+" means the unique part needs that friendship gauge. Click a card to jump to it in the All support cards table above.</p></details>
+    <div id="sp-list"></div>
+  </details>
+  </main>
 
   <script src="uma_skills_data.js"></script>
   <script src="uma_skills_model.js"></script>

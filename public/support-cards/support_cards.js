@@ -182,7 +182,8 @@
       const effs = KEY_EFF.filter(k => tt[k] != null).map(k => {
         const u = up[k];
         const mark = u ? `<span class="muted" title="includes +${u.v} from the card's unique effect${u.bond ? ` (needs friendship gauge ${u.bond}+)` : ''}">${u.bond ? '†' : '*'}</span>` : '';
-        return `${SHORT[k]} <b>${tt[k]}</b>${mark}`;
+        const label = k === 'Race Bonus' ? `<span title="Race bonus multiplies each race's stats and SP, rounded down; payouts step up at 20/34/50/67%. Darley Arabian multiplies it by 1.35 for one turn.">${SHORT[k]}</span>` : SHORT[k];
+        return `${label} <b>${tt[k]}</b>${mark}`;
       }).join(' · ');
       html += `<tr class="row" id="card-${sc.id}" data-id="${sc.id}"><td>${esc(sc.name)} <span class="muted">${esc(sc.title)}</span><br>
           <span class="rar-${sc.rarity}">${sc.rarity}</span> ${typeBadge(sc.type)}${sc.released ? '' : ' <span class="unrel">unreleased</span>'}
@@ -218,7 +219,7 @@
     const f = v => v ? v.toFixed(1) : '<span class="muted">·</span>';
     let html = `<table class="sc-table"><thead><tr>${th('name', 'Card', '')}${th('spd', 'Speed')}${th('sta', 'Stamina')}${th('pow', 'Power')}${th('gut', 'Guts')}${th('wit', 'Wit')}${th('total', 'Total stats')}${th('sp', 'SP')}<th class="num">Multiplier</th></tr></thead><tbody>`;
     for (const { sc, o } of rows) {
-      html += `<tr><td><a href="#card-${sc.id}" data-id="${sc.id}">${esc(sc.name)}</a> <span class="muted">${esc(sc.title)}</span><br><span class="rar-${sc.rarity}">${sc.rarity}</span> ${typeBadge(sc.type)}</td>
+      html += `<tr><td><span class="rar-${sc.rarity}">${sc.rarity}</span> ${typeBadge(sc.type)} <a href="#card-${sc.id}" data-id="${sc.id}" class="card-link">${esc(sc.name)}</a> <span class="muted">${esc(sc.title)}</span></td>
         ${o.g.map(v => `<td class="num">${f(v)}</td>`).join('')}<td class="num"><b>${o.total.toFixed(1)}</b></td>
         <td class="num"><b>${o.spMult.toFixed(1)}</b> <span class="muted" title="without multipliers">(flat ${+o.spFlat.toFixed(1)})</span></td><td class="num muted">×${o.mult.toFixed(2)}</td></tr>`;
     }
@@ -262,6 +263,7 @@
   }
   // ---------- Skill Point Bonus list ----------
   function openCard(id) {
+    document.getElementById('sec-all').open = true;
     Object.assign(state, { query: '', type: '', rarity: '', released: true });
     state.open.add(id);
     render();
@@ -289,6 +291,20 @@
     host.innerHTML = grp('SSR, +2', ssr.filter(r => r.sp >= 2), true) + grp('SSR, +1', ssr.filter(r => r.sp === 1), false) + grp('SR, +1', rows.filter(r => r.sc.rarity !== 'SSR'), false);
     host.querySelectorAll('a[data-id]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); openCard(+a.dataset.id); }));
   }
+  // ---------- page chrome: nav + collapsible sections (open state remembered) ----------
+  const panels = [...document.querySelectorAll('details.sc-panel')];
+  panels.forEach(d => {
+    const saved = localStorage.getItem('sc-open-' + d.id);
+    if (saved !== null) d.open = saved === '1';
+    d.addEventListener('toggle', () => localStorage.setItem('sc-open-' + d.id, d.open ? '1' : '0'));
+  });
+  document.querySelectorAll('.sc-links a[data-sec]').forEach(a => a.addEventListener('click', e => {
+    e.preventDefault();
+    const d = document.getElementById(a.dataset.sec); d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }));
+  document.getElementById('sc-collapse').addEventListener('click', e => { e.preventDefault(); panels.forEach(d => d.open = false); });
+  document.getElementById('sc-expand').addEventListener('click', e => { e.preventDefault(); panels.forEach(d => d.open = true); });
+
   renderSummary();
   renderSpList();
   render();
