@@ -1,52 +1,32 @@
 (function () {
-  // Support card view. Reads window.UMA_SKILLS (supports + skills, built by
-  // scripts/build_uma_skills.py) and window.UMA_MODEL (calibrated weights from
-  // scripts/calibrate_uma_skills.py). skillValue() mirrors the per-skill part of
-  // featuresFor() in uma_skills.js.
-  const D = window.UMA_SKILLS, MODEL = window.UMA_MODEL;
+  // Support card view. Reads window.UMA_SKILLS (supports + skills, built by scripts/build_uma_skills.py).
+  const D = window.UMA_SKILLS;
   const SK = D.skills, L = D.labels;
-  const W = MODEL ? Object.fromEntries(MODEL.features.map((k, i) => [k, MODEL.weights[i]])) : {};
   const CATS = [
-    { label: 'Dirt', d: 1, g: 1, len: 1600 }, { label: 'Sprint', d: 0, g: 0, len: 1200 }, { label: 'Mile', d: 1, g: 0, len: 1600 },
-    { label: 'Medium', d: 2, g: 0, len: 2200 }, { label: 'Long', d: 3, g: 0, len: 3000 },
+    { label: 'Dirt', d: 1, g: 1 }, { label: 'Sprint', d: 0, g: 0 }, { label: 'Mile', d: 1, g: 0 },
+    { label: 'Medium', d: 2, g: 0 }, { label: 'Long', d: 3, g: 0 },
   ];
+  const OPF = { '==': (a, b) => a === b, '!=': (a, b) => a !== b, '>=': (a, b) => a >= b, '<=': (a, b) => a <= b, '>': (a, b) => a > b, '<': (a, b) => a < b };
+  const passes = (brs, ctx) => brs.some(br => br.every(([v, op, x]) => !(v in ctx) || OPF[op](ctx[v], x)));
+  // A skill "fits" a distance/style/surface if the game's activation condition doesn't rule it out (no scoring).
+  function fits(sk, cat, st) {
+    const ctx = { distance_type: cat.d + 1, running_style: st + 1, ground_type: cat.g + 1 };
+    const gates = [[sk.gate.pre, sk.gate.cond], [sk.gate.pre2, sk.gate.cond2]];
+    return sk.imp.some((e, i) => gates[i][1] && passes(gates[i][0], ctx) && passes(gates[i][1], ctx));
+  }
   // Grand Masters base training gains at facility Lv5 (gametora.com/umamusume/grand-masters, "Base Training Values",
   // no supports, no growth rates). Per facility: [Spd, Sta, Pow, Gut, Wit, SP, Energy].
   const GM_LV5 = { Speed: [14, 0, 5, 0, 0, 5, -25], Stamina: [0, 12, 0, 8, 0, 5, -26], Power: [0, 6, 13, 0, 0, 5, -26], Guts: [3, 0, 4, 13, 0, 5, -26], Wit: [4, 0, 0, 0, 12, 5, 5] };
   const FAC_LV = 5;
   const STATS = ['Speed', 'Stamina', 'Power', 'Guts', 'Wit'];
   const TYPES = ['Speed', 'Stamina', 'Power', 'Guts', 'Wit', 'Friend', 'Group'];
-  const state = { cat: 3, style: 2, type: '', rarity: 'SSR', released: true, query: '', sort: 'vps', osort: 'total', omode: 'expected', oscale: true, otype: '', ofac: 'Speed', open: new Set() };
+  const state = { cat: 3, style: 2, type: '', rarity: 'SSR', released: true, query: '', sort: 'name', osort: 'total', omode: 'expected', oscale: true, otype: '', ofac: 'Speed', open: new Set() };
 
   // Card type as the game's stat icon (img/type_*.png, from gametora); Friend/Group have no icon, so they stay as text.
   const typeBadge = t => ['Speed', 'Stamina', 'Power', 'Guts', 'Wit'].includes(t)
     ? `<img class="type-ico" src="img/type_${t.toLowerCase()}.png" alt="${t}" title="${t}">`
     : `<span class="muted">${esc(t)}</span>`;
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const OPF = { '==': (a, b) => a === b, '!=': (a, b) => a !== b, '>=': (a, b) => a >= b, '<=': (a, b) => a <= b, '>': (a, b) => a > b, '<': (a, b) => a < b };
-  const passes = (brs, ctx) => brs.some(br => br.every(([v, op, x]) => !(v in ctx) || OPF[op](ctx[v], x)));
-
-  function skillValue(sk, cat, s) {
-    const ctx = { distance_type: cat.d + 1, running_style: s + 1, ground_type: cat.g + 1 };
-    const gates = [[sk.gate.pre, sk.gate.cond], [sk.gate.pre2, sk.gate.cond2]];
-    const lk = cat.len / 1000;
-    let best = null;
-    sk.imp.forEach((e, i) => {
-      const [pre, cond] = gates[i];
-      if (!cond || !(passes(pre, ctx) && passes(cond, ctx))) return;
-      let v = 0;
-      for (let [k, x] of Object.entries(e.comp)) {
-        if (k.startsWith('cur_')) { x *= (MODEL?.cur_mult ?? 0.5); k = 'spd_' + k.slice(4); }
-        if (k.startsWith('spd_') || k.startsWith('acc_') || k === 'deb') x *= lk;
-        else if (k.startsWith('heal')) x *= lk * lk;
-        x *= e.pos[s];
-        if (k === 'spd_e' || k === 'acc_e') k = s === 0 ? 'early_front' : 'early_other';
-        v += (W[k] || 0) * x;
-      }
-      best = best === null ? v : Math.max(best, v);
-    });
-    return best; // null = doesn't fit
-  }
   const spTotal = sk => (sk.sp || 0) + (sk.prereq && SK[sk.prereq] ? (SK[sk.prereq].sp || 0) : 0);
 
   function kindOf(sk) {
@@ -60,20 +40,6 @@
     if (k.startsWith('spd') || k.startsWith('cur')) return [k.endsWith('_l') ? 'late speed' : k.endsWith('_m') ? 'mid speed' : k.endsWith('_e') ? 'early speed' : 'speed', 'speed'];
     if (k.startsWith('heal')) return ['recovery', 'heal'];
     return ['other', 'other'];
-  }
-
-  function evaluate(sc) {
-    const cat = CATS[state.cat], s = state.style;
-    let value = 0, sp = 0, lateAcc = 0;
-    const evFit = [];
-    for (const id of sc.events) {
-      const sk = SK[id]; const v = skillValue(sk, cat, s);
-      if (v === null || sk.rarity === 1) continue;  // golds only: whites are cheap filler
-      evFit.push(id); value += v; sp += spTotal(sk);
-      if (kindOf(sk)[1] === 'lateacc') lateAcc++;
-    }
-    const hintFit = sc.hints.filter(id => skillValue(SK[id], cat, s) !== null).length;
-    return { value, sp, vps: sp ? value / sp * 100 : 0, evFit, lateAcc, hintFit, hintShare: sc.hints.length ? hintFit / sc.hints.length : 0 };
   }
 
   // ---------- filters ----------
@@ -94,12 +60,16 @@
     cb.appendChild(c); cb.appendChild(document.createTextNode('Released only')); f.appendChild(cb);
     const q = document.createElement('label'); q.className = 'filter-item'; q.innerHTML = '<span>Card or skill name</span>';
     const inp = document.createElement('input'); inp.className = 'filter-input'; inp.type = 'text'; inp.placeholder = 'e.g. Nice Nature'; inp.value = state.query;
-    inp.addEventListener('input', () => { state.query = inp.value.trim(); render(); }); q.appendChild(inp); f.appendChild(q);
+    inp.id = 'sc-q';
+    inp.addEventListener('input', () => {
+      state.query = inp.value.trim(); const pos = inp.selectionStart; render();
+      const n = document.getElementById('sc-q'); n.focus(); n.setSelectionRange(pos, pos);   // render() rebuilds the filter bar; keep typing in the box
+    });
+    q.appendChild(inp); f.appendChild(q);
     const t = document.getElementById('table-filters'); t.innerHTML = '';
     t.appendChild(sel('Category', CATS.map((c, i) => [i, c.label]), state.cat, v => { state.cat = +v; render(); }));
     t.appendChild(sel('Style', L.style.map((n, i) => [i, n]), state.style, v => { state.style = +v; render(); }));
     t.appendChild(sel('Card type', [['', 'All']].concat(TYPES.map(t => [t, t])), state.type, v => { state.type = v; render(); }));
-    t.appendChild(sel('Sort by', [['vps', 'Value / 100 SP'], ['value', 'Event gold value'], ['hint', 'Useful hints'], ['race', 'Race bonus'], ['sp', 'SP to buy golds'], ['name', 'Name']], state.sort, v => { state.sort = v; render(); }));
   }
 
   // ---------- table ----------
@@ -153,48 +123,55 @@
     return { g, total: g.reduce((a, b) => a + b, 0), spFlat, spMult, mult: mm };
   }
 
-  function chip(id, cat, s) {
-    const sk = SK[id]; const v = skillValue(sk, cat, s); const [kn, kc] = kindOf(sk);
-    return `<span class="chip ${sk.rarity === 2 ? 'gold' : ''} ${v === null ? 'nofit' : ''}" title="${esc(sk.desc)}">${esc(sk.name)}` +
+  function chip(id, cat, st) {
+    const sk = SK[id], ok = fits(sk, cat, st), [kn, kc] = kindOf(sk);
+    return `<span class="chip ${sk.rarity === 2 ? 'gold' : ''} ${ok ? '' : 'nofit'}" title="${esc(sk.desc)}">${esc(sk.name)}` +
       `<span class="kind k-${kc}">${kn}</span> <span class="muted">${spTotal(sk)}sp</span></span>`;
   }
 
+  // Card list columns: [sort key, header, effect name]. Values are MLB totals (card effect + unique effect).
+  const COLS = [
+    ['friend', 'Friend', 'Friendship Bonus'], ['train', 'Training Eff.', 'Training Effectiveness'], ['mood', 'Mood', 'Mood Effect'],
+    ['race', 'Race', 'Race Bonus'], ['sp', 'SP bonus', 'Skill Point Bonus'], ['spec', 'Specialty', 'Specialty Priority'],
+    ['hlv', 'Hint Lv', 'Hint Levels'], ['hpct', 'Hint %', 'Hint Frequency'],
+  ];
+  const sbOf = sc => { const t = totals(sc); return STATS.reduce((n, st) => n + (t[st + ' Bonus'] || 0), 0); };
+  const RACE_TIP = "Race bonus multiplies each race's stats and SP, rounded down; payouts step up at 20/34/50/67%. Darley Arabian multiplies it by 1.35 for one turn.";
+
   function render() {
     renderFilters();
-    const cat = CATS[state.cat], s = state.style;
+    const cat = CATS[state.cat], st = state.style;
     const q = state.query.toLowerCase();
-    let rows = D.supports.filter(sc => (!state.released || sc.released) && (!state.type || sc.type === state.type) && (!state.rarity || sc.rarity === state.rarity) &&
-      (!q || (sc.name + ' ' + sc.title).toLowerCase().includes(q) || [...sc.events, ...sc.hints].some(id => SK[id].name.toLowerCase().includes(q))))
-      .map(sc => ({ sc, r: evaluate(sc) }));
-    const sorters = {
-      vps: (a, b) => b.r.vps - a.r.vps || b.r.value - a.r.value, value: (a, b) => b.r.value - a.r.value,
-      race: (a, b) => (totals(b.sc)['Race Bonus'] || 0) - (totals(a.sc)['Race Bonus'] || 0) || b.r.vps - a.r.vps,
-      hint: (a, b) => b.r.hintShare - a.r.hintShare, sp: (a, b) => a.r.sp - b.r.sp, name: (a, b) => a.sc.name.localeCompare(b.sc.name),
-    };
-    rows.sort(sorters[state.sort]);
-    renderOutput(D.supports.filter(sc => (!state.released || sc.released) && (!state.rarity || sc.rarity === state.rarity) &&
-      (!q || (sc.name + ' ' + sc.title).toLowerCase().includes(q) || [...sc.events, ...sc.hints].some(id => SK[id].name.toLowerCase().includes(q)))));
-    document.getElementById('count').textContent = `${rows.length} cards · judged for ${cat.label} ${L.style[s]}. Click a card for its skills' conditions.`;
-    let html = `<table class="sc-table"><thead><tr><th>Card</th><th>Key effects (MLB)</th><th class="num">Event gold value</th>
-      <th class="num">SP</th><th class="num">Value / 100 SP</th><th class="num">Useful hints</th><th>Event skills (dim = doesn't fit)</th></tr></thead><tbody>`;
-    for (const { sc, r } of rows) {
+    const match = sc => (!state.released || sc.released) && (!state.rarity || sc.rarity === state.rarity) &&
+      (!q || (sc.name + ' ' + sc.title).toLowerCase().includes(q) || [...sc.events, ...sc.hints].some(id => SK[id].name.toLowerCase().includes(q)));
+    const rows = D.supports.filter(sc => match(sc) && (!state.type || sc.type === state.type));
+    const val = { name: null, sb: sbOf };
+    for (const [k, , eff] of COLS) val[k] = sc => totals(sc)[eff] || 0;
+    const f = val[state.sort];
+    rows.sort(f ? (a, b) => f(b) - f(a) || a.name.localeCompare(b.name) : (a, b) => a.name.localeCompare(b.name) || a.title.localeCompare(b.title));
+    renderOutput(D.supports.filter(match));
+    document.getElementById('count').textContent = `${rows.length} cards · skills dimmed if they don't fit ${cat.label} ${L.style[st]}. Click a card for its skills' conditions; click a column to sort.`;
+    const th = (key, label, cls = 'num', tip = '') => `<th data-sort="${key}" class="${cls}"${tip ? ` title="${esc(tip)}"` : ''}>${label}${state.sort === key ? ' ▾' : ''}</th>`;
+    let html = `<table class="sc-table"><thead><tr>${th('name', 'Card', '')}${COLS.slice(0, 5).map(([k, l]) => th(k, l, 'num', k === 'race' ? RACE_TIP : '')).join('')}${th('spec', 'Specialty')}${th('sb', 'Stat bonus')}${th('hlv', 'Hint Lv')}${th('hpct', 'Hint %')}<th>Unique effect</th><th>Event skills (dim = doesn't fit)</th></tr></thead><tbody>`;
+    for (const sc of rows) {
       const tt = totals(sc), up = uniqueParts(sc);
-      const effs = KEY_EFF.filter(k => tt[k] != null).map(k => {
-        const u = up[k];
+      const cell = eff => {
+        const v = tt[eff]; if (v == null) return '<span class="muted">·</span>';
+        const u = up[eff];
         const mark = u ? `<span class="muted" title="includes +${u.v} from the card's unique effect${u.bond ? ` (needs friendship gauge ${u.bond}+)` : ''}">${u.bond ? '†' : '*'}</span>` : '';
-        const label = k === 'Race Bonus' ? `<span title="Race bonus multiplies each race's stats and SP, rounded down; payouts step up at 20/34/50/67%. Darley Arabian multiplies it by 1.35 for one turn.">${SHORT[k]}</span>` : SHORT[k];
-        return `${label} <b>${tt[k]}</b>${mark}`;
-      }).join(' · ');
-      html += `<tr class="row" id="card-${sc.id}" data-id="${sc.id}"><td>${esc(sc.name)} <span class="muted">${esc(sc.title)}</span><br>
-          <span class="rar-${sc.rarity}">${sc.rarity}</span> ${typeBadge(sc.type)}${sc.released ? '' : ' <span class="unrel">unreleased</span>'}
-          ${r.lateAcc ? ` <span class="kind k-lateacc">${r.lateAcc} late-accel gold</span>` : ''}</td>
-        <td class="eff">${effs}</td><td class="num">${r.value.toFixed(2)}</td><td class="num">${r.sp}</td>
-        <td class="num">${r.vps.toFixed(2)}</td><td class="num">${r.hintFit}/${sc.hints.length}</td>
-        <td>${sc.events.map(id => chip(id, cat, s)).join('') || '<span class="muted">none known</span>'}</td></tr>`;
-      if (state.open.has(sc.id)) html += `<tr class="detail"><td colspan="7">${detail(sc, cat, s)}</td></tr>`;
+        return `<b>${v}</b>${mark}`;
+      };
+      const sbs = STATS.filter(st => tt[st + ' Bonus']).map(st => `${st.slice(0, 3)} <b>${tt[st + ' Bonus']}</b>`).join(' · ') || '<span class="muted">·</span>';
+      html += `<tr class="row" id="card-${sc.id}" data-id="${sc.id}"><td><span class="rar-${sc.rarity}">${sc.rarity}</span> ${typeBadge(sc.type)} ${esc(sc.name)} <span class="muted">${esc(sc.title)}</span>${sc.released ? '' : ' <span class="unrel">unreleased</span>'}</td>
+        ${COLS.slice(0, 6).map(([, , eff]) => `<td class="num">${cell(eff)}</td>`).join('')}<td class="num eff">${sbs}</td>
+        ${COLS.slice(6).map(([, , eff]) => `<td class="num">${cell(eff)}</td>`).join('')}
+        <td class="eff">${esc(sc.unique_text || '')}</td>
+        <td>${sc.events.map(id => chip(id, cat, st)).join('') || '<span class="muted">·</span>'}</td></tr>`;
+      if (state.open.has(sc.id)) html += `<tr class="detail"><td colspan="12">${detail(sc, cat, st)}</td></tr>`;
     }
     const wrap = document.getElementById('table-wrap');
     wrap.innerHTML = html + '</tbody></table>';
+    wrap.querySelectorAll('th[data-sort]').forEach(el => el.addEventListener('click', () => { state.sort = el.dataset.sort; render(); }));
     wrap.querySelectorAll('tr.row').forEach(el => el.addEventListener('click', () => {
       const id = +el.dataset.id; state.open.has(id) ? state.open.delete(id) : state.open.add(id); render();
     }));
@@ -231,13 +208,13 @@
 
   // ---------- detail ----------
   const exprHtml = brs => brs.map(br => br.map(t => esc(t.en)).join('<span class="and">and</span>')).join('<span class="or">OR</span>');
-  function skillCard(id, label, cat, s) {
-    const sk = SK[id]; const v = skillValue(sk, cat, s); const [kn, kc] = kindOf(sk);
+  function skillCard(id, label, cat, st) {
+    const sk = SK[id], ok = fits(sk, cat, st); const [kn, kc] = kindOf(sk);
     const pq = sk.prereq && SK[sk.prereq];
     const eff = e => e ? e.list.map(x => `${esc(x.label)} ${x.value > 0 ? '+' : ''}${x.value}${x.unit ? ' ' + esc(x.unit) : ''}${x.others ? ' (others)' : ''}`).join(', ') + (e.duration_s > 0 ? ` for ${e.duration_s}s base` : '') : '';
-    return `<div class="sk ${v === null ? 'nofit' : ''}"><div class="sk-head"><span class="muted">${label}</span>
+    return `<div class="sk ${ok ? '' : 'nofit'}"><div class="sk-head"><span class="muted">${label}</span>
       <span class="sk-name ${sk.rarity === 2 ? 'rar-SSR' : ''}">${esc(sk.name)}</span><span class="kind k-${kc}">${kn}</span>
-      <span class="sk-meta">${v === null ? `doesn't fit ${cat.label} ${L.style[s]}` : `value ${v.toFixed(2)}`} · ${sk.sp ?? '?'} SP${pq ? ` + ${esc(pq.name)} ${pq.sp} SP` : ''} · id ${id}</span></div>
+      <span class="sk-meta">${ok ? '' : `doesn't fit ${cat.label} ${L.style[st]} · `}${sk.sp ?? '?'} SP${pq ? ` + ${esc(pq.name)} ${pq.sp} SP` : ''} · id ${id}</span></div>
       <div class="muted">${esc(sk.desc)}</div><div class="cond">
       ${sk.pre ? `<div class="lab">Precondition</div><div>${exprHtml(sk.pre_en)}<br><code>${esc(sk.pre)}</code></div>` : ''}
       ${sk.cond ? `<div class="lab">Condition</div><div>${exprHtml(sk.cond_en)}<br><code>${esc(sk.cond)}</code></div>` : ''}
@@ -245,13 +222,13 @@
       ${sk.cond2 ? `<div class="lab">Condition 2</div><div>${exprHtml(sk.cond2_en)}<br><code>${esc(sk.cond2)}</code></div><div class="lab">Effect 2</div><div>${eff(sk.eff2)}</div>` : ''}
       </div></div>`;
   }
-  function detail(sc, cat, s) {
+  function detail(sc, cat, st) {
     const up = uniqueParts(sc);
     const effs = Object.entries(totals(sc)).map(([k, v]) => `${esc(k)} <b>${v}</b>${up[k] ? ` <span class="muted">(+${up[k].v} unique${up[k].bond ? `, gauge ${up[k].bond}+` : ''})</span>` : ''}`).join(' · ')
       + (sc.unique_text ? `<br><span class="muted">Unique effect: ${esc(sc.unique_text)}</span>` : '');
     const stats = sc.hint_stats.map(([k, v]) => `${esc(k)} +${v}`).join(', ');
     return `<div class="eff" style="margin-bottom:8px">${effs}${stats ? `<br>Hint stat bonus: ${stats}` : ''}</div>` +
-      sc.events.map(id => skillCard(id, 'Event', cat, s)).join('') + sc.hints.map(id => skillCard(id, 'Hint', cat, s)).join('');
+      sc.events.map(id => skillCard(id, 'Event', cat, st)).join('') + sc.hints.map(id => skillCard(id, 'Hint', cat, st)).join('');
   }
 
   function renderSummary() {

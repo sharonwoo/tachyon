@@ -146,12 +146,9 @@
     <summary class="section-heading">All support cards <span class="sc-tag">page filters + section filters</span></summary>
     <p class="sc-why"><strong>Why race bonus is listed:</strong> it multiplies each race's stat and SP rewards (rounded down), so payouts only step up at 20 / 34 / 50 / 67%: aim for the next break point rather than "as much as possible". Darley Arabian's one-turn +35% multiplies the deck's bonus, <code>(1 + deck) &times; 1.35 &minus; 1</code>, so a 20% deck acts as 62% for the year-end races.</p>
     <details class="us-more"><summary>Notes</summary><p class="us-note">
-      A skill "fits" if its
-      condition doesn't rule out the chosen category and style. <strong>Value</strong> applies the uma page's calibrated weights to each
-      skill's effects (rough, relative); <strong>SP</strong> is the base cost plus any skill that must be bought first (e.g. a gold's
-      white), before hint discounts. <strong>Value / 100 SP</strong> is what matters when skill points are scarce (e.g. Grand Masters):
-      late-race acceleration golds are typically the worst return per SP. Hints are random among a card's hint skills, so
-      <strong>useful hints</strong> = share of its hint skills that fit your setup.
+      Effect columns are MLB totals (the card's own effect plus its unique effect; <strong>*</strong> = includes a unique-effect part, <strong>&dagger;</strong> = that part needs a friendship gauge threshold).
+      A skill is dimmed if its activation condition rules out the chosen category and style; this only filters what you see and doesn't score or rank anything.
+      <strong>sp</strong> on a skill chip is its base cost plus any skill that must be bought first (e.g. a gold's white), before hint discounts. Hint skills are listed when you click a card (they're random among the card's hint pool).
     </p></details>
     <div id="table-filters" class="filters sc-sectionfilters"></div>
     <div id="count" class="timeline-count" style="margin:0 0 8px"></div>
@@ -165,7 +162,6 @@
   </main>
 
   <script src="uma_skills_data.js"></script>
-  <script src="uma_skills_model.js"></script>
   <script src="support_cards.js"></script>
 </body>
 </html>

@@ -155,6 +155,35 @@ describe.skipIf(!CHROME)("layout", () => {
 			await page.close();
 		}, 30000);
 
+		it("All support cards is a plain list: effect columns and style-aware event skills, alphabetical, no ranking", async () => {
+			const page = await open("/support-cards/", vp);
+			const r = await page.evaluate(() => ({
+				heads: [...document.querySelectorAll("#table-wrap thead th")].map((t) => t.textContent.replace("▾", "").trim()),
+				tf: [...document.querySelectorAll("#table-filters .filter-item > span")].map((e) => e.textContent.trim()),
+				names: [...document.querySelectorAll("#table-wrap tbody tr.row")].map((tr) => [...tr.querySelector("td").childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join(" ").trim()),
+				chips: document.querySelectorAll("#table-wrap tbody tr.row td:last-child .chip").length,
+			}));
+			expect(r.heads).toEqual(["Card", "Friend", "Training Eff.", "Mood", "Race", "SP bonus", "Specialty", "Stat bonus", "Hint Lv", "Hint %", "Unique effect", "Event skills (dim = doesn't fit)"]);
+			expect(r.heads.join("|")).not.toMatch(/Overall|Value|Useful hints/);
+			expect(r.tf).toEqual(["Category", "Style", "Card type"]);
+			expect(r.names.length).toBeGreaterThan(50);
+			expect(r.names).toEqual([...r.names].sort((a, b) => a.localeCompare(b)));
+			expect(r.chips).toBeGreaterThan(0);
+			await page.close();
+		}, 30000);
+
+		it("searching by name keeps typing (focus is not lost) and narrows the list", async () => {
+			const page = await open("/support-cards/", vp);
+			const before = await page.evaluate(() => document.querySelectorAll("#table-wrap tbody tr.row").length);
+			await page.type("#sc-q", "kitasan");
+			const after = await page.evaluate(() => ({ val: document.getElementById("sc-q").value, rows: [...document.querySelectorAll("#table-wrap tbody tr.row")].map((tr) => tr.textContent) }));
+			expect(after.val).toBe("kitasan");
+			expect(after.rows.length).toBeGreaterThan(0);
+			expect(after.rows.length).toBeLessThan(before);
+			expect(after.rows.every((t) => /kitasan/i.test(t))).toBe(true);
+			await page.close();
+		}, 30000);
+
 		it("card type shows as an icon beside the rarity (not text) for stat cards", async () => {
 			const page = await open("/support-cards/", vp);
 			const r = await page.evaluate(() => { const td = document.querySelector("#out-wrap tbody tr td"); return { imgs: td.querySelectorAll("img.type-ico").length, plainType: [...td.querySelectorAll("span.muted")].some((e) => /^(Speed|Stamina|Power|Guts|Wit)$/.test(e.textContent.trim())) }; });
