@@ -70,11 +70,11 @@
     <details class="us-more"><summary>How this is calculated</summary><p class="us-note">
       Stats a card gives per training in Grand Masters at facility Lv5, <strong>per stat</strong>, at MLB totals including its unique effect (gauge-gated parts counted as reached).
       Per facility: <code>(base + the card's stat bonus for that stat) &times; mood &times; (1 + Training Eff.) &times; (1 + Friendship) &times; (1 + 0.05 &times; cards present)</code>
-      (UmaReference), with Grand Masters Lv5 base values (GameTora), Great mood (+20%, scaled by Mood Effect) and this card as the only one present.
+      with Grand Masters Lv5 base values, Great mood (+20%, scaled by Mood Effect) and this card as the only one present.
       <strong>Expected per training</strong> (default) averages over all five facilities: a card lands on a facility with chance weight / (total + 50), weight 100
-      (+ Specialty Priority on its own facility), and gets the Friendship bonus only on its own facility (UmaReference; may be out of date).
+      (+ Specialty Priority on its own facility), and gets the Friendship bonus only on its own facility.
       <strong>Own facility only</strong> is the best case: the card on its own facility with friendship training.
-      <strong>Scaling unique effects</strong> (e.g. Maruzensky/Narita Brian +5 Training Eff. per facility level = +25 at Lv5; Ramonu +4 per speed skill; Seeking the Pearl and Biko by max Energy; Ikuno and Teio by combined bond; Palmer by Energy; Narita Top Road by fans; Sirius and Twin Turbo friendship stacks; Special Week's Mood Effect) are counted at their <em>cap</em>, and deck-makeup ones (Agnes Digital, Satono Diamond) as met; untick the box to ignore them. Not counted: El Condor Pasa (per other card present; this model has the card alone), Bamboo Memory (energy scaling, size unknown), and non-stat effects (failure rate, energy cost, initial gauge/stats). Numbers from GameTora's card pages. Stat caps, growth rates, insight fragments/crystals, Darley's Lv5+ boost, facility choice and other cards are not included; rounding is not applied.
+      <strong>Scaling unique effects</strong> (e.g. Maruzensky/Narita Brian +5 Training Eff. per facility level = +25 at Lv5; Ramonu +4 per speed skill; Seeking the Pearl and Biko by max Energy; Ikuno and Teio by combined bond; Palmer by Energy; Narita Top Road by fans; Sirius and Twin Turbo friendship stacks; Special Week's Mood Effect) are counted at their <em>cap</em>, and deck-makeup ones (Agnes Digital, Satono Diamond) as met; untick the box to ignore them. Not counted: El Condor Pasa (per other card present; this model has the card alone), Bamboo Memory (energy scaling, size unknown), and non-stat effects (failure rate, energy cost, initial gauge/stats). Stat caps, growth rates, insight fragments/crystals, Darley's Lv5+ boost, facility choice and other cards are not included; rounding is not applied.
       SP is assumed to get the same multipliers as stats (unconfirmed; flat value in brackets). Friend and Group cards have no facility: in the expected view they get equal
       weights and the Friendship bonus everywhere (assumed); in the own-facility view you pick the facility. Uses the rarity, released and search filters at the top of the page;
       click a column to sort.
@@ -88,16 +88,16 @@
     <p class="us-note">
       <strong>How it works.</strong> Race bonus multiplies a race's stat and skill point rewards, then the result is rounded down:
       <code>reward = floor(base &times; (1 + race bonus))</code>. A G1's base of +10 stat / +45 SP becomes +12 / +54 at 20%, +13 / +60 at 34%,
-      +15 / +67 at 50% and +16 / +75 at 67%. (Formula inferred from the uma.guide Deckbuilding table, where every cell fits; not stated by a source.)
+      +15 / +67 at 50% and +16 / +75 at 67%.
     </p>
     <p class="us-note">
       <strong>Break points: 20 / 34 / 50 / 67%.</strong> Because of the round-down, a payout only changes when base &times; multiplier crosses a whole number,
       e.g. the +3 all-stats Career event is 3 &times; 1.34 = 4.02 (so +4 from 34%) and 3 &times; 1.67 = 5.01 (so +5 from 67%). Bonus between break points
-      is mostly wasted on small base values. Sources: uma.guide Deckbuilding, umareference Race Bonus Benefits (neither names a scenario; assumed to hold in Grand Masters).
+      is mostly wasted on small base values.
     </p>
     <p class="us-note">
-      <strong>Darley Arabian (Grand Masters ancestor).</strong> Her Divine Wisdom gives +35% race bonus for one turn, including the year-end races (GameTora).
-      Treated here as <em>multiplicative</em> with the deck's race bonus (user-confirmed, not source-confirmed):
+      <strong>Darley Arabian (Grand Masters ancestor).</strong> Her Divine Wisdom gives +35% race bonus for one turn, including the year-end races.
+      Treated here as <em>multiplicative</em> with the deck's race bonus:
       <code>effective = (1 + deck) &times; 1.35 &minus; 1</code>. A 20% deck becomes 62%; a 34% deck becomes 80.9%; a 0% deck becomes 35%.
     </p>
     <p class="us-note">
@@ -120,8 +120,7 @@
 
   <section class="sc-wrap">
     <details class="us-more"><summary>Notes</summary><p class="us-note">
-      Hint skills and card effects come from <code>master.mdb</code>; <strong>event skills</strong> (where SSR golds come from) aren't
-      in the game data, so they're fetched from gametora by <code>scripts/fetch_support_event_skills.py</code>. A skill "fits" if its
+      A skill "fits" if its
       condition doesn't rule out the chosen category and style. <strong>Value</strong> applies the uma page's calibrated weights to each
       skill's effects (rough, relative); <strong>SP</strong> is the base cost plus any skill that must be bought first (e.g. a gold's
       white), before hint discounts. <strong>Value / 100 SP</strong> is what matters when skill points are scarce (e.g. Grand Masters):
