@@ -90,6 +90,20 @@
         ...TEAMS.map((t) => users.filter((b) => b.team === t).length || "")];
     }));
 
+  // what each team and running style buys; a uma's own unique (rarity 3+) isn't a choice, so it is left out
+  const gold = new Set(builds.flatMap((b) => b.skills.filter(([, rarity]) => rarity === 2).map(([name]) => name)));
+  const bought = (b) => [...new Set(b.skills.filter(([, rarity]) => rarity < 3).map(([name]) => name))];
+  const skillPicks = () => `<p class="pp-note">Share of the umas in each slot that have the skill. A gold skill and its white version are counted separately; each uma's own unique is left out. Slots with fewer than 20 umas are too thin to summarise.</p>` +
+    TEAMS.map((team, t) => section(team, table(["Style", "Umas", "Most take (half or more)", "Often (a quarter to half)"],
+      STYLES.map((style, s) => {
+        const group = builds.filter((b) => b.team === team && b.style === s + 1);
+        if (group.length < 20) return [style, group.length, '<span class="pp-muted">rarely run</span>', ""];
+        const counts = tally(group.flatMap(bought));
+        const list = (keep) => `<div class="pp-chips pp-skills">${counts.filter(([, n]) => keep(n / group.length)).map(([name, n]) =>
+          `<span class="pp-chip${gold.has(name) ? " pp-gold" : ""}">${esc(name)} <span class="pp-muted">${pct(n, group.length)}%</span></span>`).join("")}</div>`;
+        return [style, group.length, list((x) => x >= 0.5), list((x) => x >= 0.25 && x < 0.5)];
+      })), t === 0)).join("");
+
   const bands = BANDS.map(([lo, hi]) => [`${lo}-${hi}`, builds.filter((b) => b.rank_ >= lo && b.rank_ <= hi)])
     .filter(([, group]) => group.length);
   const skillValue = () => table(["Ranks", "Umas", "Effective SP", "Skills", ...TEAMS.map((t) => `${t} SP`)],
@@ -197,6 +211,7 @@
     section("Common umas by team and style", `<p class="pp-note">Share of each slot's picks. Every uma with 10% or more is shown, sized by its share; hover or tap for names and counts.</p>${slots()}`, true, "common-umas"),
     section("Effective SP by rank", skillValue(), true, "effective-sp"),
     section("Average stats by rank and team", stats(), true, "average-stats"),
+    section("Skills by distance and style", skillPicks(), true, "skill-picks"),
     section("Card picks", cardPicks(), true, "card-picks"),
     section("Higher ranks favour", higherRanks(), true, "higher-ranks"),
     section("Race bonus", raceBonus(), true, "race-bonus"),
