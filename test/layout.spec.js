@@ -101,7 +101,7 @@ describe.skipIf(!CHROME)("layout", () => {
 			it("panels are the same width and fit on the screen", async () => {
 				const page = await open("/future-cards/", vp);
 				const r = await page.evaluate(() => [...document.querySelectorAll("details.sc-panel")].map((d) => { const b = d.getBoundingClientRect(); return { id: d.id, left: Math.round(b.left), width: Math.round(b.width) }; }));
-				expect(r.length).toBe(3);
+				expect(r.length).toBe(4);
 				const vw = vp.width;
 				for (const p of r) {
 					expect(p.left, `${p.id} left`).toBeGreaterThanOrEqual(0);
