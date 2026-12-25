@@ -146,11 +146,12 @@
   const sbOf = sc => { const t = totals(sc); return STATS.reduce((n, st) => n + (t[st + ' Bonus'] || 0), 0); };
   const RACE_TIP = "Race bonus multiplies each race's stats and SP, rounded down; payouts step up at 20/34/50/67%. Darley Arabian multiplies it by 1.35 for one turn.";
 
-  // Card art, future page only; a thumbnail opens the full picture on gametora.
+  // Card art; a thumbnail opens the full picture on gametora (unreleased cards only have one once it is listed).
   const art = sc => {
-    if (!FUTURE || sc.released) return '';
+    if (!FUTURE) return '';
     const img = `<img src="img/support/s_${sc.id}.webp" alt="" width="56" loading="lazy" style="float:left;margin-right:8px">`;
-    return sc.full_art ? `<a href="${esc(sc.full_art)}" target="_blank" rel="noreferrer">${img}</a>` : img;
+    const full = sc.full_art || (sc.released ? `https://gametora.com/images/umamusume/supports/tex_support_card_${sc.id}.png` : null);
+    return full ? `<a href="${esc(full)}" target="_blank" rel="noreferrer">${img}</a>` : img;
   };
   const unreleased = sc => sc.released ? '' : ` <span class="unrel">${sc.jp_quarter ? (sc.global_quarter ? 'global ≈ ' + sc.global_quarter : 'no global estimate') + ' · JP ' + sc.jp_quarter : 'unreleased'}</span>`;
 
@@ -265,7 +266,7 @@
   }
   function renderSpList() {
     const host = document.getElementById('sp-list');
-    const rows = D.supports.filter(sc => sc.released !== FUTURE && inCutoff(sc)).map(sc => {
+    const rows = D.supports.filter(inCutoff).map(sc => {
       const tt = totals(sc), up = uniqueParts(sc)['Skill Point Bonus'];
       return { sc, sp: tt['Skill Point Bonus'] || 0, tbl: sc.effects['Skill Point Bonus'] || 0, up, tt };
     }).filter(r => r.sp > 0 && r.sc.rarity !== 'R');
@@ -273,7 +274,7 @@
     rows.sort((a, b) => b.sp - a.sp || rarOrder[a.sc.rarity] - rarOrder[b.sc.rarity] || (b.tt['Race Bonus'] || 0) - (a.tt['Race Bonus'] || 0) || a.sc.name.localeCompare(b.sc.name));
     const src = r => [r.tbl ? `+${r.tbl} card` : '', r.up ? `+${r.up.v} unique${r.up.bond ? ` (gauge ${r.up.bond}+)` : ''}` : ''].filter(Boolean).join(' · ');
     const OTHER = ['Race Bonus', 'Training Effectiveness', 'Friendship Bonus', 'Specialty Priority'];
-    const tr = r => `<tr class="row" data-id="${r.sc.id}"><td><a href="#card-${r.sc.id}" data-id="${r.sc.id}">${esc(r.sc.name)}</a> <span class="muted">${esc(r.sc.title)}</span></td>
+    const tr = r => `<tr class="row" data-id="${r.sc.id}"><td><a href="#card-${r.sc.id}" data-id="${r.sc.id}">${esc(r.sc.name)}</a> <span class="muted">${esc(r.sc.title)}</span>${unreleased(r.sc)}</td>
       <td><span class="rar-${r.sc.rarity}">${r.sc.rarity}</span> ${typeBadge(r.sc.type)}</td>
       <td class="num"><b>+${r.sp}</b></td><td class="muted">${src(r)}</td>
       <td class="eff">${OTHER.filter(k => r.tt[k]).map(k => `${SHORT[k]} <b>${r.tt[k]}</b>`).join(' · ')}</td>

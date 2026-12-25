@@ -25,7 +25,7 @@ const VIEWPORTS = [
 	{ name: "iPad", width: 768, height: 1024, mobile: true },
 	{ name: "desktop", width: 1400, height: 900, mobile: false },
 ];
-const PAGES = ["/", "/support-cards/"];
+const PAGES = ["/", "/future-cards/"];
 
 let server, browser, base;
 
@@ -55,7 +55,7 @@ async function open(url, vp) {
 	const errors = [];
 	page.on("pageerror", (e) => errors.push(String(e)));
 	await page.goto(base + url, { waitUntil: "load" });
-	if (url.startsWith("/support-cards")) await page.waitForSelector("#out-wrap table tbody tr");
+	if (url.startsWith("/future-cards")) await page.waitForSelector("#out-wrap table tbody tr");
 	page.errors = errors;
 	return page;
 }
@@ -97,9 +97,9 @@ describe.skipIf(!CHROME)("layout", () => {
 			});
 		}
 
-		describe(`/support-cards/ @ ${vp.name} ${vp.width}px`, () => {
+		describe(`/future-cards/ @ ${vp.name} ${vp.width}px`, () => {
 			it("panels are the same width and fit on the screen", async () => {
-				const page = await open("/support-cards/", vp);
+				const page = await open("/future-cards/", vp);
 				const r = await page.evaluate(() => [...document.querySelectorAll("details.sc-panel")].map((d) => { const b = d.getBoundingClientRect(); return { id: d.id, left: Math.round(b.left), width: Math.round(b.width) }; }));
 				expect(r.length).toBe(3);
 				const vw = vp.width;
@@ -113,14 +113,14 @@ describe.skipIf(!CHROME)("layout", () => {
 			}, 30000);
 
 			it("the sticky top bar never eats the screen", async () => {
-				const page = await open("/support-cards/", vp);
+				const page = await open("/future-cards/", vp);
 				const t = await page.evaluate(() => { const e = document.querySelector(".sc-top"); return { pos: getComputedStyle(e).position, h: e.getBoundingClientRect().height }; });
 				if (t.pos === "sticky") expect(t.h, "sticky bar height").toBeLessThan(vp.height * 0.25);
 				await page.close();
 			}, 30000);
 
 			it("wide tables scroll inside their panel instead of widening the page", async () => {
-				const page = await open("/support-cards/", vp);
+				const page = await open("/future-cards/", vp);
 				const r = await page.evaluate(() => [...document.querySelectorAll("#table-wrap, #out-wrap")].map((e) => ({ id: e.id, ox: getComputedStyle(e).overflowX, w: Math.round(e.getBoundingClientRect().width), vw: document.documentElement.clientWidth })));
 				for (const e of r) {
 					expect(["auto", "scroll"], `${e.id} overflow-x`).toContain(e.ox);
@@ -131,10 +131,10 @@ describe.skipIf(!CHROME)("layout", () => {
 		});
 	}
 
-	describe("/support-cards/ behaviour", () => {
+	describe("/future-cards/ behaviour", () => {
 		const vp = VIEWPORTS[1];
 		it("nav labels match the section titles, in page order, with the SP list last", async () => {
-			const page = await open("/support-cards/", vp);
+			const page = await open("/future-cards/", vp);
 			const r = await page.evaluate(() => ({
 				nav: [...document.querySelectorAll(".sc-links a[data-sec]")].map((a) => [a.dataset.sec, a.textContent.trim()]),
 				secs: [...document.querySelectorAll("details.sc-panel")].map((d) => [d.id, d.querySelector("summary").childNodes[0].textContent.trim()]),
@@ -145,7 +145,7 @@ describe.skipIf(!CHROME)("layout", () => {
 		}, 30000);
 
 		it("collapse all hides the sections and a nav link re-opens its section", async () => {
-			const page = await open("/support-cards/", vp);
+			const page = await open("/future-cards/", vp);
 			await page.click("#sc-collapse");
 			expect(await page.evaluate(() => [...document.querySelectorAll("details.sc-panel")].some((d) => d.open))).toBe(false);
 			await page.click('.sc-links a[data-sec="sec-sp"]');
@@ -156,7 +156,7 @@ describe.skipIf(!CHROME)("layout", () => {
 		}, 30000);
 
 		it("All support cards is a plain list: effect columns and style-aware event skills, alphabetical, no ranking", async () => {
-			const page = await open("/support-cards/", vp);
+			const page = await open("/future-cards/", vp);
 			const r = await page.evaluate(() => ({
 				heads: [...document.querySelectorAll("#table-wrap thead th")].map((t) => t.textContent.replace("▾", "").trim()),
 				tf: [...document.querySelectorAll("#table-filters .filter-item > span")].map((e) => e.textContent.trim()),
@@ -173,7 +173,7 @@ describe.skipIf(!CHROME)("layout", () => {
 		}, 30000);
 
 		it("searching by name keeps typing (focus is not lost) and narrows the list", async () => {
-			const page = await open("/support-cards/", vp);
+			const page = await open("/future-cards/", vp);
 			const before = await page.evaluate(() => document.querySelectorAll("#table-wrap tbody tr.row").length);
 			await page.type("#sc-q", "kitasan");
 			const after = await page.evaluate(() => ({ val: document.getElementById("sc-q").value, rows: [...document.querySelectorAll("#table-wrap tbody tr.row")].map((tr) => tr.textContent) }));
@@ -185,7 +185,7 @@ describe.skipIf(!CHROME)("layout", () => {
 		}, 30000);
 
 		it("card type shows as an icon beside the rarity (not text) for stat cards", async () => {
-			const page = await open("/support-cards/", vp);
+			const page = await open("/future-cards/", vp);
 			const r = await page.evaluate(() => { const td = document.querySelector("#out-wrap tbody tr td"); return { imgs: td.querySelectorAll("img.type-ico").length, plainType: [...td.querySelectorAll("span.muted")].some((e) => /^(Speed|Stamina|Power|Guts|Wit)$/.test(e.textContent.trim())) }; });
 			expect(r.imgs).toBe(1);
 			expect(r.plainType).toBe(false);
