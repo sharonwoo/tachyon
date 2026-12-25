@@ -43,7 +43,9 @@
       `<img src="img/uma/${portraits.get(name)}.webp" alt="${esc(name)}"><figcaption>${pct(n, names.length)}%</figcaption></figure>`).join("") + `</div>` +
       (rest.length ? `<div class="pp-more" title="${esc(rest.map(([name, n]) => `${name} ${n}`).join(", "))}">+${rest.length} other${rest.length > 1 ? "s" : ""} · ${pct(others, names.length)}%</div>` : "");
   };
-  const slots = () => `<div class="pp-scroll"><table class="pp-slots"><thead><tr><th></th>${
+  // narrow screens show one team at a time, picked with these tabs (see the page's media query)
+  const slots = () => `<div class="pp-tabs">${TEAMS.map((t, i) => `<button type="button" data-team="${i}" aria-pressed="${i === 0}">${t}</button>`).join("")}</div>` +
+    `<div class="pp-scroll pp-gridwrap" data-team="0"><table class="pp-slots"><thead><tr><th></th>${
     TEAMS.map((t) => `<th>${t}</th>`).join("")}</tr></thead><tbody>${
     STYLES.map((style, s) => `<tr><th>${style}</th>${
       TEAMS.map((team) => `<td><div class="pp-umas">${slot(team, s + 1)}</div></td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
@@ -110,7 +112,7 @@
   const splitBars = (title, groups) => `<h4>${title}</h4>` + groups.map(([label, g]) =>
     `<div class="pp-split"><span>${label}</span><div class="pp-bar">${RB_BANDS.map(([name], i) => {
       const n = inBand(g, i).length;
-      return n ? `<i class="pp-rb${i}" style="flex:${n}" title="${name}: ${n} of ${g.length} decks">${n / g.length >= 0.08 ? percent(n, g.length) : ""}</i>` : "";
+      return n ? `<i class="pp-rb${i}${n / g.length < 0.18 ? " pp-slim" : ""}" style="flex:${n}" title="${name}: ${n} of ${g.length} decks">${n / g.length >= 0.08 ? percent(n, g.length) : ""}</i>` : "";
     }).join("")}</div><b>${(g.reduce((sum, b) => sum + b.race_bonus, 0) / g.length).toFixed(1)}%</b></div>`).join("");
   const cardRb = window.PARTNER_DATA.card_race_bonus;
   const deckCard = (id) => `<figure>${card(id, `${cardRb[id]}% race bonus`)}<figcaption>${cardRb[id]}%</figcaption></figure>`;
@@ -192,7 +194,7 @@
   };
 
   document.getElementById("overview").innerHTML = [
-    section("Common umas by team and style", `<p class="pp-note">Share of each slot's picks. Every uma with 10% or more is shown, sized by its share; hover for names and counts.</p>${slots()}`, true, "common-umas"),
+    section("Common umas by team and style", `<p class="pp-note">Share of each slot's picks. Every uma with 10% or more is shown, sized by its share; hover or tap for names and counts.</p>${slots()}`, true, "common-umas"),
     section("Effective SP by rank", skillValue(), true, "effective-sp"),
     section("Average stats by rank and team", stats(), true, "average-stats"),
     section("Card picks", cardPicks(), true, "card-picks"),
@@ -211,4 +213,28 @@
     if (link) reveal(link.getAttribute("href"));
   });
   reveal(location.hash);
+
+  document.querySelector(".pp-tabs").addEventListener("click", (e) => {
+    const tab = e.target.closest("button");
+    if (!tab) return;
+    document.querySelector(".pp-gridwrap").dataset.team = tab.dataset.team;
+    for (const other of tab.parentNode.children) other.setAttribute("aria-pressed", other === tab);
+  });
+
+  // Our own tooltip in place of the browser's: it shows at once, and on tap for touch screens.
+  const tip = document.body.appendChild(Object.assign(document.createElement("div"), { className: "pp-tip", hidden: true }));
+  const show = (e) => {
+    const el = e.target.closest("[title], [data-tip]");
+    if (!el) { tip.hidden = true; return; }
+    if (el.title) { el.dataset.tip = el.title; el.removeAttribute("title"); }
+    tip.textContent = el.dataset.tip;
+    tip.hidden = false;
+    const at = el.getBoundingClientRect();
+    const left = at.left + (at.width - tip.offsetWidth) / 2;
+    tip.style.left = `${Math.max(4, Math.min(left, document.documentElement.clientWidth - tip.offsetWidth - 4))}px`;
+    tip.style.top = `${at.top >= tip.offsetHeight + 8 ? at.top - tip.offsetHeight - 6 : at.bottom + 6}px`;
+  };
+  document.addEventListener("pointerover", show);
+  document.addEventListener("click", show);
+  document.addEventListener("scroll", () => { tip.hidden = true; }, true);
 })();

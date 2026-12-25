@@ -40,6 +40,8 @@
     .pp-rare-decks > summary { cursor: pointer; display: list-item; }
     .pp-rare-decks > summary h4 { display: inline; }
     .pp-deckrow { flex-wrap: nowrap; }
+    .pp-tip { position: fixed; z-index: 30; max-width: 280px; padding: 5px 9px; border-radius: 6px; font-size: 12px; line-height: 1.4; background: #e6edf3; color: #0d1117; pointer-events: none; box-shadow: 0 4px 12px #0008; }
+    .pp-tip[hidden] { display: none; }
     .pp-intro a { color: var(--type-speed); }
     .pp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 12px; }
     .pp-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: 12px; min-width: 0; }
@@ -66,6 +68,29 @@
     .pp-cards figure { margin: 0; text-align: center; font-size: 11px; color: var(--text-muted); }
     .pp-card-img { border-radius: 4px; vertical-align: top; cursor: help; }
     .pp-gp { margin: 6px 0 0 14px; }
+    .pp-tabs { display: none; }
+    @media (max-width: 760px) {
+      .pp-tabs { display: flex; gap: 4px; margin-bottom: 4px; }
+      .pp-tabs button { flex: 1; padding: 9px 0; font: inherit; font-size: 13px; background: var(--bg-card); color: var(--text-muted); border: 1px solid var(--border); border-radius: 8px; cursor: pointer; }
+      .pp-tabs button[aria-pressed="true"] { color: var(--text); border-color: var(--type-speed); font-weight: 600; }
+      .pp-slots { min-width: 0; border-spacing: 0 6px; }
+      .pp-slots thead { display: none; }
+      .pp-slots tbody th { width: 44px; padding: 0 6px 0 0; }
+      .pp-slots td { display: none; height: auto; }
+      .pp-gridwrap[data-team="0"] td:nth-of-type(1), .pp-gridwrap[data-team="1"] td:nth-of-type(2),
+      .pp-gridwrap[data-team="2"] td:nth-of-type(3), .pp-gridwrap[data-team="3"] td:nth-of-type(4),
+      .pp-gridwrap[data-team="4"] td:nth-of-type(5) { display: table-cell; }
+      /* other tables: first column stays put, and a shadow at the right edge shows there is more */
+      .pp-scroll:not(.pp-gridwrap) { background: linear-gradient(to left, var(--bg) 30%, transparent) right / 40px 100% no-repeat local,
+        radial-gradient(farthest-side at 100% 50%, #fff2, transparent) right / 16px 100% no-repeat scroll; }
+      .pp-scroll:not(.pp-gridwrap) td:first-child, .pp-scroll:not(.pp-gridwrap) th:first-child { position: sticky; left: 0; background: var(--bg); z-index: 1; }
+      .pp-scroll .deck-table th, .pp-scroll .deck-table td { padding-left: 4px; padding-right: 4px; }
+      .pp-scroll td:first-child { white-space: nowrap; }
+      .pp-bar i.pp-slim { font-size: 0; }
+      .pp-key { flex-wrap: wrap; }
+      .pp-deckrow { display: grid; grid-template-columns: repeat(3, 44px); gap: 4px; }
+      .pp-deckrow img { width: 44px; height: auto; }
+    }
   </style>
 </head>
 <body>
