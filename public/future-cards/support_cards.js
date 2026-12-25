@@ -167,6 +167,9 @@
     const f = val[state.sort];
     rows.sort(f ? (a, b) => f(b) - f(a) || a.name.localeCompare(b.name) : (a, b) => a.name.localeCompare(b.name) || a.title.localeCompare(b.title));
     renderOutput(D.supports.filter(match));
+    renderDebuffCards({ cards: D.supports.filter(match), skills: SK, openCard,
+      name: sc => `${art(sc)}<span class="rar-${sc.rarity}">${sc.rarity}</span> ${typeBadge(sc.type)} <a href="#card-${sc.id}" data-id="${sc.id}">${esc(sc.name)}</a> <span class="muted">${esc(sc.title)}</span>${unreleased(sc)}`,
+      columns: [['Race bonus', sc => totals(sc)['Race Bonus'] ? totals(sc)['Race Bonus'] + '%' : '<span class="muted">·</span>']] });
     document.getElementById('count').textContent = `${rows.length} cards · skills dimmed if they don't fit ${cat.label} ${L.style[st]}. Click a card for its skills' conditions; click a column to sort.`;
     const th = (key, label, cls = 'num', tip = '') => `<th data-sort="${key}" class="${cls}"${tip ? ` title="${esc(tip)}"` : ''}>${label}${state.sort === key ? ' ▾' : ''}</th>`;
     let html = `<table class="sc-table"><thead><tr>${th('name', 'Card', '')}${COLS.slice(0, 5).map(([k, l]) => th(k, l, 'num', k === 'race' ? RACE_TIP : '')).join('')}${th('spec', 'Specialty')}${th('sb', 'Stat bonus')}${th('hlv', 'Hint Lv')}${th('hpct', 'Hint %')}<th>Unique effect</th><th>Event skills (dim = doesn't fit)</th></tr></thead><tbody>`;

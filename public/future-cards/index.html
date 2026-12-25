@@ -113,6 +113,7 @@
       <span class="sc-links">
         <a href="#sec-out" data-sec="sec-out">Training output per card</a>
         <a href="#sec-all" data-sec="sec-all">All support cards</a>
+        <a href="#sec-debuff" data-sec="sec-debuff">Debuff cards</a>
         <a href="#sec-sp" data-sec="sec-sp">SP bonus cards reference list</a>
         <span class="sc-sep">|</span>
         <a href="#" id="sc-collapse">Collapse all</a>
@@ -120,7 +121,7 @@
       </span>
     </nav>
     <div class="sc-pagefilters sc-w">
-      <span class="sc-flabel">Page filters <span class="muted">(apply to Training output per card and All support cards)</span></span>
+      <span class="sc-flabel">Page filters <span class="muted">(apply to Training output, All support cards and Debuff cards)</span></span>
       <div id="filters" class="filters"></div>
     </div>
   </div>
@@ -156,6 +157,12 @@
     <div id="count" class="timeline-count" style="margin:0 0 8px"></div>
     <div id="table-wrap"></div>
   </details>
+  <details class="sc-panel" id="sec-debuff" open>
+    <summary class="section-heading">Debuff cards <span class="sc-tag">page filters + section filters</span></summary>
+    <details class="us-more"><summary>Notes</summary><p class="us-note">Cards that can give a skill which drains other runners' stamina or cuts their speed (velocity); other debuffs are listed dimmed and don't count. Sorted by the number of different stamina and velocity debuffs, then by how many come from events. <strong>event</strong> = from the card's events, <strong>hint</strong> = random from its hint pool. Uses the rarity, released and search filters at the top of the page. Distance drops skills locked to another distance; Who it hits drops skills aimed at another running style. Skills can have other conditions, including the user's own running style: click a card to see them.</p></details>
+    <div id="debuff-filters" class="filters sc-sectionfilters"></div>
+    <div id="debuff-wrap"></div>
+  </details>
   <details class="sc-panel" id="sec-sp" open>
     <summary class="section-heading">SP bonus cards reference list <span class="sc-tag">no filters</span></summary>
     <details class="us-more"><summary>Notes</summary><p class="us-note">Every released card with Skill Point Bonus (+SP per training the card is at), MLB totals. <strong>From</strong> splits the card's own effect from its unique effect; "gauge 80+" means the unique part needs that friendship gauge. Click a card to jump to it in the All support cards table above.</p></details>
@@ -165,6 +172,7 @@
 
   <script>window.SC_FUTURE = true;</script>
   <script src="future_cards_data.js"></script>
+  <script src="debuff_cards.js"></script>
   <script src="support_cards.js"></script>
 </body>
 </html>
