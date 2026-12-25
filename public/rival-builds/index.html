@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rival Builds - Tachyon</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .pp-wrap { max-width: 1200px; margin: 0 auto 24px; }
+    .pp-note { color: var(--text-muted); font-size: 12px; line-height: 1.6; }
+    .pp-jump { margin-top: 12px; }
+    .pp-jump a { color: var(--type-speed); margin-right: 16px; }
+    .pp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 12px; }
+    .pp-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: 12px; min-width: 0; }
+    .pp-head { display: flex; gap: 10px; align-items: center; }
+    .pp-head h3 { margin: 0; font-size: 15px; }
+    .pp-muted { color: var(--text-muted); font-size: 11px; }
+    .pp-stats { display: grid; grid-template-columns: repeat(5, 1fr); text-align: center; margin: 10px 0; font-variant-numeric: tabular-nums; }
+    .pp-stats strong { display: block; font-size: 15px; }
+    .pp-card h4 { margin: 10px 0 4px; font-size: 11px; text-transform: uppercase; color: var(--text-muted); }
+    .pp-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+    .pp-chip { border: 1px solid var(--border); border-radius: 4px; padding: 1px 6px; font-size: 12px; }
+    .pp-gold { border-color: var(--rarity-ssr); color: var(--rarity-ssr); }
+    .pp-unique { border-color: var(--factor-unique); color: var(--factor-unique); }
+    .pp-card summary { cursor: pointer; margin-top: 4px; }
+    #players > details > summary { display: list-item; cursor: pointer; font-size: 1.5em; font-weight: 600; margin: 20px 0 8px; }
+    .pp-team { margin: 16px 0 8px; font-size: 15px; }
+    .pp-card summary h4 { display: inline-block; }
+    .pp-summary > summary { cursor: pointer; font-weight: 600; font-size: 16px; margin: 14px 0 8px; }
+    .pp-summary .pp-summary { margin-left: 14px; }
+    .pp-summary .pp-summary > summary { font-size: 14px; margin: 6px 0; }
+    .pp-scroll { overflow-x: auto; }
+    .pp-scroll td { vertical-align: top; }
+    .pp-cards { display: flex; flex-wrap: wrap; gap: 6px; }
+    .pp-cards figure { margin: 0; text-align: center; font-size: 11px; color: var(--text-muted); }
+    .pp-card-img { border-radius: 4px; vertical-align: top; cursor: help; }
+    .pp-gp { margin: 6px 0 0 14px; }
+  </style>
+</head>
+<body>
+  <header class="page-header">
+    <div class="page-header-top">
+      <h1>Rival Builds</h1>
+      <a href="/" class="nav-link">&larr; Tachyon</a>
+    </div>
+    <div id="jump" class="pp-jump"></div>
+  </header>
+  <main class="pp-wrap">
+    <p id="note" class="pp-note"></p>
+    <div id="overview"></div>
+    <div id="players"></div>
+  </main>
+  <script src="practice_partners_data.js"></script>
+  <script src="practice_partners.js"></script>
+  <script src="practice_partners_summary.js"></script>
+</body>
+</html>

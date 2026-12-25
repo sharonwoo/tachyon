@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Future Support Cards - Tachyon</title>
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    /* ---- layout: one width for every block, panels, sticky nav/filters ---- */
+    .sc-w { max-width: 1400px; margin-left: auto; margin-right: auto; }
+    .page-header.sc-w { margin-bottom: 8px; }
+    .sc-top { position: sticky; top: 0; z-index: 20; background: var(--bg); padding: 6px 0 10px; margin: 0 -24px 14px; padding-left: 24px; padding-right: 24px; border-bottom: 1px solid var(--border); }
+    .sc-nav { display: flex; gap: 8px 20px; flex-wrap: wrap; align-items: baseline; justify-content: space-between; margin-bottom: 8px; }
+    .sc-blurb { color: var(--text-muted); font-size: 12px; }
+    .sc-links { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; }
+    .sc-links a { color: #58a6ff; text-decoration: none; } .sc-links a:hover { text-decoration: underline; }
+    .sc-sep { color: var(--border); }
+    .sc-pagefilters { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .sc-flabel { font-size: 12px; font-weight: 600; }
+    .sc-pagefilters .filters { padding: 6px 12px; flex: 1; border-style: dashed; }
+    .sc-panel { background: var(--bg-card); border: 1px solid var(--border); border-radius: 6px; padding: 14px 16px; margin: 0 auto 16px; max-width: 1400px; scroll-margin-top: 130px; }
+    .sc-panel > summary.section-heading { font-size: 15px; margin: 0; }
+    .sc-panel[open] > summary.section-heading { margin-bottom: 10px; }
+    .sc-tag { font-size: 10px; font-weight: normal; color: var(--text-muted); border: 1px solid var(--border); border-radius: 8px; padding: 0 7px; margin-left: 6px; vertical-align: 1px; }
+    .sc-sectionfilters { background: transparent; border: 1px dashed var(--border); padding: 8px 12px; margin-bottom: 10px; }
+    .sc-sectionfilters::before { content: "Section filters"; font-size: 11px; font-weight: 600; color: var(--text); align-self: center; margin-right: 4px; }
+    .sc-panel .us-note { max-width: none; }
+    .sc-why { border-left: 3px solid #58a6ff; background: #58a6ff14; border-radius: 0 4px 4px 0; padding: 6px 12px; margin: 0 0 10px; font-size: 12px; line-height: 1.5; }
+    .sc-panel a:not(.nav-link) { color: inherit; text-decoration: underline dotted; }
+    .sc-table th.num { text-align: right; }
+    #out-wrap { max-height: 70vh; overflow: auto; border: 1px solid var(--border); border-radius: 4px; }
+    #out-wrap thead th { position: sticky; top: 0; background: var(--bg-card); z-index: 1; box-shadow: 0 1px 0 var(--border); }
+    #sp-list details { background: transparent; }
+    /* ---- containment: wide tables scroll inside their panel, never widen the page ---- */
+    main.sc-w, .sc-panel, .sc-top, .sc-w { min-width: 0; box-sizing: border-box; }
+    #table-wrap, .tscroll { overflow-x: auto; }
+    .filter-item { min-width: 0; } .filter-input, .filter-select { max-width: 100%; }
+    /* ---- phones / small tablets ---- */
+    @media (max-width: 760px) {
+      body { padding: 12px; }
+      .sc-top { position: static; margin: 0 0 12px; padding: 0 0 10px; }
+      .sc-pagefilters { flex-direction: column; align-items: stretch; gap: 6px; }
+      .sc-pagefilters .filters, .sc-sectionfilters { padding: 8px; gap: 8px; }
+      .sc-sectionfilters::before { flex-basis: 100%; }
+      .sc-panel { padding: 10px; scroll-margin-top: 8px; }
+      .sc-panel > summary.section-heading { font-size: 14px; }
+      .sc-tag { display: none; }
+      .sc-nav { gap: 6px 14px; } .sc-links { gap: 8px 14px; }
+      .page-header-top { flex-wrap: wrap; gap: 4px 12px; }
+      #table-wrap table.sc-table { min-width: 980px; }
+      #table-wrap td.eff { min-width: 210px; }
+      #table-wrap td:last-child { min-width: 320px; }
+      #sp-list table.sc-table { min-width: 560px; }
+      #out-wrap { max-height: 60vh; }
+      #out-wrap table.sc-table { min-width: 560px; }
+      /* keep the card name visible while scrolling sideways */
+      .sc-table th:first-child, .sc-table td:first-child { position: sticky; left: 0; background: var(--bg-card); z-index: 1; min-width: 150px; }
+      .sc-table tr.detail td:first-child { position: static; }
+    }
+    .us-note { color: var(--text-muted); font-size: 12px; line-height: 1.5; margin: 0 0 12px; }
+    table.sc-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .sc-table th { text-align: left; color: var(--text-muted); font-weight: normal; font-size: 11px; padding: 6px; border-bottom: 1px solid var(--border); cursor: pointer; user-select: none; }
+    .sc-table td { padding: 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    .sc-table tr.row { cursor: pointer; }
+    .sc-table tr.row:hover td { background: var(--bg-card); }
+    .sc-table td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .muted { color: var(--text-muted); font-size: 11px; }
+    .chip { display: inline-block; font-size: 11px; border: 1px solid var(--border); border-radius: 10px; padding: 0 7px; margin: 1px 2px 1px 0; white-space: nowrap; }
+    .chip.gold { border-color: #d4a72c; color: #e3b341; }
+    .chip.nofit { opacity: 0.4; }
+    .kind { font-size: 10px; border-radius: 3px; padding: 0 4px; margin-left: 3px; }
+    .k-lateacc { background: #f7816633; color: #ffa198; }
+    .k-speed { background: #58a6ff33; color: #79c0ff; }
+    .k-heal { background: #26a64133; color: #56d364; }
+    .k-acc { background: #d4a72c33; color: #e3b341; }
+    .k-other { background: #30363d; color: var(--text-muted); }
+    .rar-SSR { color: #e3b341; } .rar-SR { color: #d2a8ff; } .rar-R { color: var(--text-muted); }
+    .eff { font-size: 11px; color: var(--text-muted); }
+    .eff b { color: var(--text); font-weight: 600; }
+    .detail td { background: #0b0f14; padding: 10px 12px 14px; }
+    .sk { border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; margin-bottom: 8px; background: var(--bg-card); }
+    .sk.nofit { opacity: 0.5; }
+    .sk-head { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+    .sk-name { font-weight: 600; }
+    .sk-meta { color: var(--text-muted); font-size: 11px; margin-left: auto; }
+    .cond { display: grid; grid-template-columns: 90px 1fr; gap: 2px 10px; font-size: 12px; margin-top: 4px; }
+    .cond .lab { color: var(--text-muted); }
+    .cond code { font-size: 11px; color: #79c0ff; word-break: break-all; background: #0d1117; padding: 1px 4px; border-radius: 3px; }
+    .cond .or { color: #d4a72c; font-weight: 600; font-size: 11px; margin: 0 4px; }
+    .cond .and { color: var(--text-muted); margin: 0 3px; }
+    .unrel { font-size: 10px; background: #f7816622; color: #f78166; border-radius: 3px; padding: 0 4px; }
+      .us-more { margin: 0 0 8px; } .us-more summary { cursor: pointer; color: var(--text-muted); font-size: 12px; }
+    .type-ico { width: 18px; height: 18px; vertical-align: -4px; }
+    #sp-list details { margin-bottom: 8px; } #sp-list summary { cursor: pointer; padding: 4px 0; }
+    #sp-list a { color: inherit; text-decoration: underline dotted; }
+    tr.flash td { background: #26a64133; transition: background 1.5s; }
+    .sc-table tr.future td { background: #f7816618; }
+    .sc-table tr.future td:first-child { box-shadow: inset 3px 0 0 #f78166; }
+  </style>
+</head>
+<body>
+  <header class="page-header sc-w">
+    <div class="page-header-top">
+      <h1>Future Support Cards</h1>
+      <a href="/" class="nav-link">&larr; Tachyon</a>
+    </div>
+    <div id="summary" class="summary"></div>
+  </header>
+
+  <div class="sc-top">
+    <nav class="sc-nav sc-w">
+      <span class="sc-blurb">Every card in Japan; highlighted ones are not yet on global. Untranslated names are Japanese. Global dates are estimates from how fast global has been catching up.</span>
+      <span class="sc-links">
+        <a href="#sec-out" data-sec="sec-out">Training output per card</a>
+        <a href="#sec-all" data-sec="sec-all">All support cards</a>
+        <a href="#sec-sp" data-sec="sec-sp">SP bonus cards reference list</a>
+        <span class="sc-sep">|</span>
+        <a href="#" id="sc-collapse">Collapse all</a>
+        <a href="#" id="sc-expand">Expand all</a>
+      </span>
+    </nav>
+    <div class="sc-pagefilters sc-w">
+      <span class="sc-flabel">Page filters <span class="muted">(apply to Training output per card and All support cards)</span></span>
+      <div id="filters" class="filters"></div>
+    </div>
+  </div>
+
+  <main class="sc-w">
+  <details class="sc-panel" id="sec-out" open>
+    <summary class="section-heading">Training output per card <span class="muted">Grand Masters, facility Lv5</span> <span class="sc-tag">page filters + section filters</span></summary>
+    <details class="us-more"><summary>How this is calculated</summary><p class="us-note">
+      Stats a card gives per training in Grand Masters at facility Lv5, <strong>per stat</strong>, at MLB totals including its unique effect (gauge-gated parts counted as reached).
+      Per facility: <code>(base + the card's stat bonus for that stat) &times; mood &times; (1 + Training Eff.) &times; (1 + Friendship) &times; (1 + 0.05 &times; cards present)</code>
+      with Grand Masters Lv5 base values, Great mood (+20%, scaled by Mood Effect) and this card as the only one present.
+      <strong>Expected per training</strong> (default) averages over all five facilities: a card lands on a facility with chance weight / (total + 50), weight 100
+      (+ Specialty Priority on its own facility), and gets the Friendship bonus only on its own facility.
+      <strong>Own facility only</strong> is the best case: the card on its own facility with friendship training.
+      <strong>Scaling unique effects</strong> (e.g. Maruzensky/Narita Brian +5 Training Eff. per facility level = +25 at Lv5; Ramonu +4 per speed skill; Seeking the Pearl and Biko by max Energy; Ikuno and Teio by combined bond; Palmer by Energy; Narita Top Road by fans; Sirius and Twin Turbo friendship stacks; Special Week's Mood Effect) are counted at their <em>cap</em>, and deck-makeup ones (Agnes Digital, Satono Diamond) as met; untick the box to ignore them. Not counted: El Condor Pasa (per other card present; this model has the card alone), Bamboo Memory (energy scaling, size unknown), and non-stat effects (failure rate, energy cost, initial gauge/stats). Stat caps, growth rates, insight fragments/crystals, Darley's Lv5+ boost, facility choice and other cards are not included; rounding is not applied.
+      SP is assumed to get the same multipliers as stats (unconfirmed; flat value in brackets). Friend and Group cards have no facility: in the expected view they get equal
+      weights and the Friendship bonus everywhere (assumed); in the own-facility view you pick the facility. Uses the rarity, released and search filters at the top of the page;
+      click a column to sort.
+    </p></details>
+    <div id="out-filters" class="filters sc-sectionfilters"></div>
+    <div id="out-wrap"></div>
+  </details>
+
+  <details class="sc-panel" id="sec-all" open>
+    <summary class="section-heading">All support cards <span class="sc-tag">page filters + section filters</span></summary>
+    <p class="sc-why"><strong>Why race bonus is listed:</strong> it multiplies each race's stat and SP rewards (rounded down), so payouts only step up at 20 / 34 / 50 / 67%: aim for the next break point rather than "as much as possible". Darley Arabian's one-turn +35% multiplies the deck's bonus, <code>(1 + deck) &times; 1.35 &minus; 1</code>, so a 20% deck acts as 62% for the year-end races.</p>
+    <details class="us-more"><summary>Notes</summary><p class="us-note">
+      Effect columns are MLB totals (the card's own effect plus its unique effect; <strong>*</strong> = includes a unique-effect part, <strong>&dagger;</strong> = that part needs a friendship gauge threshold).
+      A skill is dimmed if its activation condition rules out the chosen category and style; this only filters what you see and doesn't score or rank anything.
+      <strong>sp</strong> on a skill chip is its base cost plus any skill that must be bought first (e.g. a gold's white), before hint discounts. Hint skills are listed when you click a card (they're random among the card's hint pool).
+    </p></details>
+    <div id="table-filters" class="filters sc-sectionfilters"></div>
+    <div id="count" class="timeline-count" style="margin:0 0 8px"></div>
+    <div id="table-wrap"></div>
+  </details>
+  <details class="sc-panel" id="sec-sp" open>
+    <summary class="section-heading">SP bonus cards reference list <span class="sc-tag">no filters</span></summary>
+    <details class="us-more"><summary>Notes</summary><p class="us-note">Every released card with Skill Point Bonus (+SP per training the card is at), MLB totals. <strong>From</strong> splits the card's own effect from its unique effect; "gauge 80+" means the unique part needs that friendship gauge. Click a card to jump to it in the All support cards table above.</p></details>
+    <div id="sp-list"></div>
+  </details>
+  </main>
+
+  <script>window.SC_FUTURE = true;</script>
+  <script src="future_cards_data.js"></script>
+  <script src="support_cards.js"></script>
+</body>
+</html>

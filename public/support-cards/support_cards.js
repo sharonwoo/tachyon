@@ -20,7 +20,11 @@
   const FAC_LV = 5;
   const STATS = ['Speed', 'Stamina', 'Power', 'Guts', 'Wit'];
   const TYPES = ['Speed', 'Stamina', 'Power', 'Guts', 'Wit', 'Friend', 'Group'];
-  const state = { cat: 3, style: 2, type: '', rarity: 'SSR', released: true, query: '', sort: 'name', osort: 'total', omode: 'expected', oscale: true, otype: '', ofac: 'Speed', open: new Set() };
+  // /future-cards/: "released" means on global, and the page starts with every card, unreleased ones highlighted.
+  const FUTURE = !!window.SC_FUTURE;
+  const inCutoff = sc => !state.upto || sc.released || (!!sc.global_quarter && sc.global_quarter <= state.upto);
+  const shown = sc => (!state.released || sc.released !== FUTURE) && inCutoff(sc);
+  const state = { cat: 3, style: 2, type: '', rarity: 'SSR', released: !FUTURE, query: '', sort: 'name', osort: 'total', omode: 'expected', oscale: true, otype: '', ofac: 'Speed', open: new Set() };
 
   // Card type as the game's stat icon (img/type_*.png, from gametora); Friend/Group have no icon, so they stay as text.
   const typeBadge = t => ['Speed', 'Stamina', 'Power', 'Guts', 'Wit'].includes(t)
@@ -57,7 +61,11 @@
     const cb = document.createElement('label'); cb.className = 'filter-item filter-checkbox';
     const c = document.createElement('input'); c.type = 'checkbox'; c.checked = state.released;
     c.addEventListener('change', () => { state.released = c.checked; render(); });
-    cb.appendChild(c); cb.appendChild(document.createTextNode('Released only')); f.appendChild(cb);
+    cb.appendChild(c); cb.appendChild(document.createTextNode(FUTURE ? 'Not on global only' : 'Released only')); f.appendChild(cb);
+    if (FUTURE) {
+      const quarters = [...new Set(D.supports.filter(sc => !sc.released).map(sc => sc.global_quarter).filter(Boolean))].sort();
+      f.appendChild(sel('Expected on global by', [['', 'Any time']].concat(quarters.map(x => [x, x])), state.upto || '', v => { state.upto = v; render(); renderSpList(); }));
+    }
     const q = document.createElement('label'); q.className = 'filter-item'; q.innerHTML = '<span>Card or skill name</span>';
     const inp = document.createElement('input'); inp.className = 'filter-input'; inp.type = 'text'; inp.placeholder = 'e.g. Nice Nature'; inp.value = state.query;
     inp.id = 'sc-q';
@@ -138,11 +146,19 @@
   const sbOf = sc => { const t = totals(sc); return STATS.reduce((n, st) => n + (t[st + ' Bonus'] || 0), 0); };
   const RACE_TIP = "Race bonus multiplies each race's stats and SP, rounded down; payouts step up at 20/34/50/67%. Darley Arabian multiplies it by 1.35 for one turn.";
 
+  // Card art, future page only; a thumbnail opens the full picture on gametora.
+  const art = sc => {
+    if (!FUTURE || sc.released) return '';
+    const img = `<img src="img/support/s_${sc.id}.webp" alt="" width="56" loading="lazy" style="float:left;margin-right:8px">`;
+    return sc.full_art ? `<a href="${esc(sc.full_art)}" target="_blank" rel="noreferrer">${img}</a>` : img;
+  };
+  const unreleased = sc => sc.released ? '' : ` <span class="unrel">${sc.jp_quarter ? (sc.global_quarter ? 'global ≈ ' + sc.global_quarter : 'no global estimate') + ' · JP ' + sc.jp_quarter : 'unreleased'}</span>`;
+
   function render() {
     renderFilters();
     const cat = CATS[state.cat], st = state.style;
     const q = state.query.toLowerCase();
-    const match = sc => (!state.released || sc.released) && (!state.rarity || sc.rarity === state.rarity) &&
+    const match = sc => shown(sc) && (!state.rarity || sc.rarity === state.rarity) &&
       (!q || (sc.name + ' ' + sc.title).toLowerCase().includes(q) || [...sc.events, ...sc.hints].some(id => SK[id].name.toLowerCase().includes(q)));
     const rows = D.supports.filter(sc => match(sc) && (!state.type || sc.type === state.type));
     const val = { name: null, sb: sbOf };
@@ -162,7 +178,7 @@
         return `<b>${v}</b>${mark}`;
       };
       const sbs = STATS.filter(st => tt[st + ' Bonus']).map(st => `${st.slice(0, 3)} <b>${tt[st + ' Bonus']}</b>`).join(' · ') || '<span class="muted">·</span>';
-      html += `<tr class="row" id="card-${sc.id}" data-id="${sc.id}"><td><span class="rar-${sc.rarity}">${sc.rarity}</span> ${typeBadge(sc.type)} ${esc(sc.name)} <span class="muted">${esc(sc.title)}</span>${sc.released ? '' : ' <span class="unrel">unreleased</span>'}</td>
+      html += `<tr class="row${FUTURE && !sc.released ? ' future' : ''}" id="card-${sc.id}" data-id="${sc.id}"><td>${art(sc)}<span class="rar-${sc.rarity}">${sc.rarity}</span> ${typeBadge(sc.type)} ${esc(sc.name)} <span class="muted">${esc(sc.title)}</span>${unreleased(sc)}</td>
         ${COLS.slice(0, 6).map(([, , eff]) => `<td class="num">${cell(eff)}</td>`).join('')}<td class="num eff">${sbs}</td>
         ${COLS.slice(6).map(([, , eff]) => `<td class="num">${cell(eff)}</td>`).join('')}
         <td class="eff">${esc(sc.unique_text || '')}</td>
@@ -196,7 +212,7 @@
     const f = v => v ? v.toFixed(1) : '<span class="muted">·</span>';
     let html = `<table class="sc-table"><thead><tr>${th('name', 'Card', '')}${th('spd', 'Speed')}${th('sta', 'Stamina')}${th('pow', 'Power')}${th('gut', 'Guts')}${th('wit', 'Wit')}${th('total', 'Total stats')}${th('sp', 'SP')}<th class="num">Multiplier</th></tr></thead><tbody>`;
     for (const { sc, o } of rows) {
-      html += `<tr><td><span class="rar-${sc.rarity}">${sc.rarity}</span> ${typeBadge(sc.type)} <a href="#card-${sc.id}" data-id="${sc.id}" class="card-link">${esc(sc.name)}</a> <span class="muted">${esc(sc.title)}</span></td>
+      html += `<tr${FUTURE && !sc.released ? ' class="future"' : ''}><td><span class="rar-${sc.rarity}">${sc.rarity}</span> ${typeBadge(sc.type)} <a href="#card-${sc.id}" data-id="${sc.id}" class="card-link">${esc(sc.name)}</a> <span class="muted">${esc(sc.title)}</span></td>
         ${o.g.map(v => `<td class="num">${f(v)}</td>`).join('')}<td class="num"><b>${o.total.toFixed(1)}</b></td>
         <td class="num"><b>${o.spMult.toFixed(1)}</b> <span class="muted" title="without multipliers">(flat ${+o.spFlat.toFixed(1)})</span></td><td class="num muted">×${o.mult.toFixed(2)}</td></tr>`;
     }
@@ -241,7 +257,7 @@
   // ---------- Skill Point Bonus list ----------
   function openCard(id) {
     document.getElementById('sec-all').open = true;
-    Object.assign(state, { query: '', type: '', rarity: '', released: true });
+    Object.assign(state, { query: '', type: '', rarity: '', released: !FUTURE });
     state.open.add(id);
     render();
     const el = document.getElementById('card-' + id);
@@ -249,7 +265,7 @@
   }
   function renderSpList() {
     const host = document.getElementById('sp-list');
-    const rows = D.supports.filter(sc => sc.released).map(sc => {
+    const rows = D.supports.filter(sc => sc.released !== FUTURE && inCutoff(sc)).map(sc => {
       const tt = totals(sc), up = uniqueParts(sc)['Skill Point Bonus'];
       return { sc, sp: tt['Skill Point Bonus'] || 0, tbl: sc.effects['Skill Point Bonus'] || 0, up, tt };
     }).filter(r => r.sp > 0 && r.sc.rarity !== 'R');
