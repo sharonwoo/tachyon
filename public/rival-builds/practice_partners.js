@@ -47,7 +47,7 @@
 
   const average = (umas, pick) => Math.round(umas.reduce((sum, u) => sum + pick(u), 0) / umas.length);
 
-  $("note").textContent = "Team Trial umas of top players. Wit-maxed umas (4+ wit cards, wit over 1600, " +
+  $("note").textContent = "Note: Wit-maxed umas (4+ wit cards, wit over 1600, " +
     "most other stats under 1000) are left out everywhere. Effective SP is the undiscounted SP cost of all " +
     `skills, as digitan.fans calculates it. Ranks are from one leaderboard snapshot. Updated ${D.generated_at}.`;
   $("jump").innerHTML = D.players.map((p, i) => `<a href="#player-${i}">${p.standing ? `#${p.standing.rank} ` : ""}${esc(p.name)}</a>`).join("");

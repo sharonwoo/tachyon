@@ -8,8 +8,39 @@
   <style>
     .pp-wrap { max-width: 1200px; margin: 0 auto 24px; }
     .pp-note { color: var(--text-muted); font-size: 12px; line-height: 1.6; }
-    .pp-jump { margin-top: 12px; }
-    .pp-jump a { color: var(--type-speed); margin-right: 16px; }
+    .pp-jump { display: flex; flex-wrap: wrap; line-height: 1.8; }
+    .pp-jump a { color: var(--type-speed); margin-right: 16px; white-space: nowrap; }
+    .pp-intro { font-size: 16px; line-height: 1.6; }
+    .pp-slots { width: 100%; min-width: 1050px; border-collapse: separate; border-spacing: 6px; table-layout: fixed; }
+    .pp-slots th { font-size: 13px; font-weight: 600; color: var(--text-muted); padding: 4px 6px; }
+    .pp-slots thead th:first-child { width: 48px; }
+    .pp-slots tbody th { text-align: right; }
+    .pp-slots td { background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; padding: 10px 4px; height: 1px; vertical-align: top; }
+    .pp-umas { display: flex; flex-direction: column; height: 100%; justify-content: space-between; }
+    .pp-row { flex: 1; display: flex; justify-content: center; align-items: center; gap: 3px; }
+    .pp-uma { margin: 0; text-align: center; width: var(--d); }
+    .pp-uma img { width: var(--d); height: var(--d); object-fit: cover; object-position: top; border-radius: 50%; border: 2px solid var(--border); background: var(--bg); display: block; box-sizing: border-box; }
+    .pp-uma figcaption { display: inline-block; margin-top: -8px; position: relative; font-size: 10px; font-weight: 600; padding: 0 4px; border-radius: 9px; background: var(--bg); border: 1px solid var(--border); font-variant-numeric: tabular-nums; }
+    .pp-top img { border: 3px solid var(--type-speed); }
+    .pp-top figcaption { font-size: 13px; padding: 0 8px; }
+    .pp-more { text-align: center; font-size: 11px; color: var(--text-muted); margin-top: 6px; cursor: help; }
+    .pp-thin { font-size: 11px; color: var(--text-muted); text-align: center; margin: auto; }
+    .pp-takeaways { font-size: 14px; line-height: 1.7; padding-left: 20px; }
+    .pp-rb0 { background: #6e7681; } .pp-rb1 { background: #58a6ff; } .pp-rb2 { background: #1f6feb; } .pp-rb3 { background: #0d419d; }
+    .pp-hist { display: flex; align-items: flex-end; gap: 6px; max-width: 640px; }
+    .pp-hist div { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; color: var(--text-muted); }
+    .pp-hist i { display: block; width: 100%; border-radius: 4px 4px 0 0; }
+    .pp-hist b { color: var(--text); }
+    .pp-key { display: flex; gap: 16px; font-size: 11px; color: var(--text-muted); margin: 8px 0; }
+    .pp-key i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; }
+    .pp-split { display: grid; grid-template-columns: 70px 1fr 48px; gap: 10px; align-items: center; max-width: 760px; margin: 5px 0; font-size: 12px; }
+    .pp-bar { display: flex; gap: 2px; height: 20px; border-radius: 4px; overflow: hidden; }
+    .pp-bar i { font-style: normal; font-size: 11px; font-weight: 600; color: #fff; display: flex; align-items: center; justify-content: center; min-width: 2px; }
+    .pp-split b { text-align: right; font-variant-numeric: tabular-nums; }
+    .pp-rare-decks > summary { cursor: pointer; display: list-item; }
+    .pp-rare-decks > summary h4 { display: inline; }
+    .pp-deckrow { flex-wrap: nowrap; }
+    .pp-intro a { color: var(--type-speed); }
     .pp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 12px; }
     .pp-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: 12px; min-width: 0; }
     .pp-head { display: flex; gap: 10px; align-items: center; }
@@ -43,11 +74,18 @@
       <h1>Rival Builds</h1>
       <a href="/" class="nav-link">&larr; Tachyon</a>
     </div>
-    <div id="jump" class="pp-jump"></div>
   </header>
   <main class="pp-wrap">
+    <p class="pp-intro">What the top 100 Team Trials players are running. It starts with the
+      <a href="#common-umas">most common umas</a> in each team and running style,
+      <a href="#effective-sp">effective skill points</a> and <a href="#average-stats">average stats</a> by rank, the
+      <a href="#card-picks">support cards</a> most builds use, those <a href="#higher-ranks">higher ranks favour</a>, how much
+      <a href="#race-bonus">race bonus</a> their decks carry, and a
+      <a href="#every-card">count of every card</a>. Below that, <a href="#top-players">each player's team</a>: stats,
+      skills, deck, sparks and parents for every uma.</p>
     <p id="note" class="pp-note"></p>
     <div id="overview"></div>
+    <details class="pp-summary" id="top-players"><summary>Top 100 players</summary><div id="jump" class="pp-jump"></div></details>
     <div id="players"></div>
   </main>
   <script src="practice_partners_data.js"></script>

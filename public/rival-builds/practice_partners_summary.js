@@ -25,17 +25,28 @@
   const table = (head, rows) => `<div class="pp-scroll"><table class="deck-table"><thead><tr>${
     head.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${
     rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
-  const section = (title, body, open) =>
-    `<details class="pp-summary"${open ? " open" : ""}><summary>${title}</summary>${body}</details>`;
+  const section = (title, body, open, id) =>
+    `<details class="pp-summary"${id ? ` id="${id}"` : ""}${open ? " open" : ""}><summary>${title}</summary>${body}</details>`;
   const top = (values, n) => tally(values).slice(0, n).map(([v, c]) => `${esc(v)} <span class="pp-muted">${c}</span>`).join("<br>");
 
-  // players fielding each uma in a team and style
-  const slots = () => table(["Team", ...STYLES], TEAMS.map((team) => [team, ...STYLES.map((_, s) => {
-    const inSlot = builds.filter((b) => b.team === team && b.style === s + 1);
-    // count a player once even if they run an uma twice
+  // players fielding each uma in a team and style: teams across, styles down
+  const portraits = new Map(builds.map((b) => [b.name, b.card_id]));
+  const slot = (team, style) => {
+    const inSlot = builds.filter((b) => b.team === team && b.style === style);
     const names = [...new Set(inSlot.map((b) => `${b.player}\n${b.name}`))].map((k) => k.split("\n")[1]);
-    return names.length ? top(names, 3) : "";
-  })]));
+    if (names.length < 20) return `<span class="pp-thin">rarely run<br>only ${names.length} picks</span>`;
+    const all = tally(names);
+    const main = all.filter(([, n]) => n / names.length >= 0.1);
+    const rest = all.slice(main.length);
+    const others = rest.reduce((sum, [, n]) => sum + n, 0);
+    return `<div class="pp-row">` + main.map(([name, n]) => `<figure class="pp-uma${n === main[0][1] ? " pp-top" : ""}" style="--d:${Math.round(104 * Math.sqrt(n / names.length))}px" title="${esc(name)} - ${n} of ${names.length}">` +
+      `<img src="img/uma/${portraits.get(name)}.webp" alt="${esc(name)}"><figcaption>${pct(n, names.length)}%</figcaption></figure>`).join("") + `</div>` +
+      (rest.length ? `<div class="pp-more" title="${esc(rest.map(([name, n]) => `${name} ${n}`).join(", "))}">+${rest.length} other${rest.length > 1 ? "s" : ""} · ${pct(others, names.length)}%</div>` : "");
+  };
+  const slots = () => `<div class="pp-scroll"><table class="pp-slots"><thead><tr><th></th>${
+    TEAMS.map((t) => `<th>${t}</th>`).join("")}</tr></thead><tbody>${
+    STYLES.map((style, s) => `<tr><th>${style}</th>${
+      TEAMS.map((team) => `<td><div class="pp-umas">${slot(team, s + 1)}</div></td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
 
   const share = (group, id) => (group.filter((b) => b.cards.includes(id)).length * 100) / group.length;
   const shown = (list) => `<div class="pp-cards">${list.map(([id, n]) =>
@@ -91,12 +102,113 @@
       .map(([label, g]) => [label, g.filter((b) => b.team === t)])
       .filter(([, g]) => g.length).map(([label, g]) => [label, ...statLine(g)])), true)).join("");
 
+  // deck race bonus: payouts step up at 34%; card values are multiples of 5
+  const withRb = builds.filter((b) => b.race_bonus != null);
+  const RB_BANDS = [["Under 34%", (v) => v < 34], ["35%", (v) => v >= 34 && v < 40], ["40%", (v) => v >= 40 && v < 45], ["45% or more", (v) => v >= 45]];
+  const inBand = (group, i) => group.filter((b) => RB_BANDS[i][1](b.race_bonus));
+  const percent = (n, of) => (of && n ? `${pct(n, of) || "<1"}%` : "0%");
+  const splitBars = (title, groups) => `<h4>${title}</h4>` + groups.map(([label, g]) =>
+    `<div class="pp-split"><span>${label}</span><div class="pp-bar">${RB_BANDS.map(([name], i) => {
+      const n = inBand(g, i).length;
+      return n ? `<i class="pp-rb${i}" style="flex:${n}" title="${name}: ${n} of ${g.length} decks">${n / g.length >= 0.08 ? percent(n, g.length) : ""}</i>` : "";
+    }).join("")}</div><b>${(g.reduce((sum, b) => sum + b.race_bonus, 0) / g.length).toFixed(1)}%</b></div>`).join("");
+  const cardRb = window.PARTNER_DATA.card_race_bonus;
+  const deckCard = (id) => `<figure>${card(id, `${cardRb[id]}% race bonus`)}<figcaption>${cardRb[id]}%</figcaption></figure>`;
+  const deckKey = (b) => b.deck.map((c) => c[3]).sort((x, y) => cardRb[y] - cardRb[x] || x - y).join(",");
+  const deckRow = (key) => `<div class="pp-cards pp-deckrow">${key.split(",").map((id) => deckCard(+id)).join("")}</div>`;
+  // cards in deck a that deck b doesn't have
+  const differs = (a, b) => { const other = b.split(","); return a.split(",").filter((id) => !other.includes(id)).length; };
+  // decks at 30%+ from top-20 players that hardly anyone else runs, most unusual first: furthest from the common
+  // decks above, then made of the least used cards. Five per style, each at least two cards apart.
+  const rareDecks = (over) => {
+    const players = new Map();
+    for (const b of withRb.filter((x) => x.scenario === 5)) players.set(deckKey(b), (players.get(deckKey(b)) || new Set()).add(b.player));
+    return table(["Style", "Deck", "Total", "Who runs it"], STYLES.flatMap((style, s) => {
+      const inStyle = withRb.filter((x) => x.style === s + 1 && x.scenario === 5);
+      const use = new Map(ids().map((id) => [String(id), share(inStyle, id)]));
+      const common = commonDecks(over, s).map((d) => d.key);
+      const candidates = inStyle.filter((x) => x.rank_ <= 20 && x.race_bonus >= 30).map((b) => {
+        const key = deckKey(b);
+        return { b, key, away: Math.min(...common.map((c) => differs(key, c))),
+          usual: key.split(",").reduce((sum, id) => sum + use.get(id), 0) };
+      }).filter((c) => c.away >= 2 && players.get(c.key).size <= 2)
+        .sort((x, y) => y.away - x.away || x.usual - y.usual || x.b.rank_ - y.b.rank_);
+      const picked = [];
+      for (const c of candidates) {
+        if (picked.every((p) => differs(c.key, p.key) >= 2)) picked.push(c);
+        if (picked.length === 5) break;
+      }
+      return picked.map(({ b, key }) => [style, deckRow(key), `${b.race_bonus}%`,
+        `#${b.rank_} ${esc(b.player)}<br><span class="pp-muted">${esc(b.name)}, ${esc(b.team)}</span>`]);
+    }));
+  };
+
+  // the exact decks at 34%+ that the most players run, two per style
+  const commonDecks = (over, s) => {
+    const decks = new Map();
+    for (const b of over.filter((x) => x.style === s + 1)) {
+      const key = deckKey(b);
+      if (!decks.has(key)) decks.set(key, { key, total: b.race_bonus, players: new Set() });
+      decks.get(key).players.add(b.player);
+    }
+    return [...decks.values()].sort((a, b) => b.players.size - a.players.size).slice(0, 2);
+  };
+  const rbDecks = (over) => table(["Style", "Deck (each card's race bonus underneath)", "Total", "Players"],
+    STYLES.flatMap((style, s) => commonDecks(over, s).map((d) => [style, deckRow(d.key), `${d.total}%`, d.players.size])));
+
+  const raceBonus = () => {
+    // 45 and up share one bar
+    const bar = (b) => Math.min(b.race_bonus, 45);
+    const values = [...new Set(withRb.map(bar))].sort((a, b) => a - b);
+    const counts = values.map((v) => withRb.filter((b) => bar(b) === v).length);
+    const most = Math.max(...counts);
+    const [under, at35, at40, at45] = RB_BANDS.map((_, i) => inBand(withRb, i));
+    const top20 = withRb.filter((b) => b.rank_ <= 20);
+    const rest = withRb.filter((b) => b.rank_ > 20);
+    // example decks are Grandmasters builds only (scenario 5); older scenarios' decks don't carry over
+    const gmDecks = withRb.filter((b) => b.scenario === 5 && b.race_bonus >= 34);
+    const reach = (g) => percent(g.filter((b) => b.race_bonus >= 34).length, g.length);
+    return `<ul class="pp-takeaways">
+        <li>${percent(under.length, withRb.length)} of decks fall short of the 34% step. Of the rest, ${percent(at35.length, withRb.length)} of all decks stop at 35%, ${percent(at40.length, withRb.length)} run 40% and ${percent(at45.length, withRb.length)} run 45% or more.</li>
+        <li>The top 20 reach 34% more often: ${reach(top20)} of their decks, against ${reach(rest)} for ranks 21-100.</li>
+        <li>The table below shows what umas in each group end up with.</li>
+      </ul>
+      <h4>Decks by race bonus</h4>
+      <div class="pp-hist">${values.map((v, i) => `<div title="${counts[i]} decks"><span>${percent(counts[i], withRb.length)}</span>` +
+        `<i class="pp-rb${RB_BANDS.findIndex(([, test]) => test(v))}" style="height:${Math.max(2, Math.round((counts[i] * 110) / most))}px"></i><b>${v}%${v === 45 ? "+" : ""}</b></div>`).join("")}</div>
+      <div class="pp-key">${RB_BANDS.map(([name], i) => `<span><i class="pp-rb${i}"></i>${name}</span>`).join("")}</div>` +
+      splitBars("By rank (average on the right)", BANDS.map(([lo, hi]) => [`${lo}-${hi}`, withRb.filter((b) => b.rank_ >= lo && b.rank_ <= hi)]).filter(([, g]) => g.length)) +
+      splitBars("By running style", STYLES.map((s, i) => [s, withRb.filter((b) => b.style === i + 1)]).filter(([, g]) => g.length)) +
+      splitBars("By team", TEAMS.map((t) => [t, withRb.filter((b) => b.team === t)]).filter(([, g]) => g.length)) +
+      `<h4>What the umas end up with</h4>` + table(["Deck race bonus", "Umas", ...STATS, "Effective SP"],
+        RB_BANDS.map(([name], i) => [name, inBand(withRb, i)]).filter(([, g]) => g.length)
+          .map(([name, g]) => [name, g.length, ...statLine(g), average(g, (b) => b.esp).toLocaleString("en-US")])) +
+      `<h4>Example decks at 34% or more</h4><p class="pp-note">Grandmasters builds only. The two exact decks the most players run in each style. Exact decks vary a lot, so these are examples rather than a standard.</p>` +
+      rbDecks(gmDecks) +
+      `<details class="pp-rare-decks"><summary><h4>Rarer decks from the top 20</h4></summary><p class="pp-note">Grandmasters builds at 30% or more, run by no more than two of the 100 players, and at least two cards away from the common decks above. Most unusual first; a style with none that qualify is left out.</p>` +
+      rareDecks(gmDecks) + `</details>` +
+      `<p class="pp-note">Race bonus is counted at max limit break, so it is slightly high for the few cards that are not. ` +
+      `These are averages of what players did, not proof of what caused their rank.</p>`;
+  };
+
   document.getElementById("overview").innerHTML = [
-    section("Common umas by team and style", `<p class="pp-note">Number of players running each.</p>${slots()}`, true),
-    section("Effective SP by rank", skillValue(), true),
-    section("Average stats by rank and team", stats(), true),
-    section("Card picks", cardPicks(), true),
-    section("Higher ranks favour", higherRanks(), true),
-    section("Every card, by number of builds", allCards()),
+    section("Common umas by team and style", `<p class="pp-note">Share of each slot's picks. Every uma with 10% or more is shown, sized by its share; hover for names and counts.</p>${slots()}`, true, "common-umas"),
+    section("Effective SP by rank", skillValue(), true, "effective-sp"),
+    section("Average stats by rank and team", stats(), true, "average-stats"),
+    section("Card picks", cardPicks(), true, "card-picks"),
+    section("Higher ranks favour", higherRanks(), true, "higher-ranks"),
+    section("Race bonus", raceBonus(), true, "race-bonus"),
+    section("Every card, by number of builds", allCards(), false, "every-card"),
   ].join("");
+
+  // a link to a section (from the intro, or in the address) opens it if collapsed
+  const reveal = (hash) => {
+    const target = hash.length > 1 && document.getElementById(hash.slice(1));
+    if (target && target.tagName === "DETAILS") { target.open = true; target.scrollIntoView(); }
+  };
+  document.querySelector(".pp-intro").addEventListener("click", (e) => {
+    const link = e.target.closest("a");
+    if (link) reveal(link.getAttribute("href"));
+  });
+  reveal(location.hash);
 })();
