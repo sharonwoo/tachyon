@@ -64,7 +64,7 @@
     cb.appendChild(c); cb.appendChild(document.createTextNode(FUTURE ? 'Not on global only' : 'Released only')); f.appendChild(cb);
     if (FUTURE) {
       const quarters = [...new Set(D.supports.filter(sc => !sc.released).map(sc => sc.global_quarter).filter(Boolean))].sort();
-      f.appendChild(sel('Expected on global by', [['', 'Any time']].concat(quarters.map(x => [x, x])), state.upto || '', v => { state.upto = v; render(); renderSpList(); }));
+      f.appendChild(sel('Expected on global by', [['', 'Any time'], ['0', 'Already out']].concat(quarters.map(x => [x, x])), state.upto || '', v => { state.upto = v; render(); renderSpList(); }));
     }
     const q = document.createElement('label'); q.className = 'filter-item'; q.innerHTML = '<span>Card or skill name</span>';
     const inp = document.createElement('input'); inp.className = 'filter-input'; inp.type = 'text'; inp.placeholder = 'e.g. Nice Nature'; inp.value = state.query;
