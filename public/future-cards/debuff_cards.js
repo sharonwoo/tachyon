@@ -19,11 +19,8 @@
   // Can fire at this distance: some branch of some condition doesn't require a different one.
   const atDistance = (sk, d) => [sk.cond, sk.cond2].filter(Boolean).join('@').split('@')
     .some(br => [...br.matchAll(/distance_type==(\d)/g)].every(m => +m[1] === d));
-  // Skills that don't name a target style can hit anyone, so they pass every target filter.
-  const hits = (sk, t) => {
-    const named = [...`${sk.cond}@${sk.cond2}`.matchAll(/running_style_count_(\w+?)_otherself/g)].map(m => m[1]);
-    return !named.length || named.includes(t);
-  };
+  // Aimed at that style by name (Hesitant / Subdued / Flustered / Frenzied ...); skills that can hit anyone don't count.
+  const aimedAt = (sk, t) => `${sk.cond}@${sk.cond2}`.includes(`running_style_count_${t}_otherself`);
 
   function sel(label, opts, value, on) {
     const w = document.createElement('label'); w.className = 'filter-item';
@@ -38,7 +35,7 @@
     const host = document.getElementById('debuff-wrap');
     if (!host) return;
     const { cards, skills: SK, name, columns = [], openCard } = opts;
-    const fits = sk => (!state.dist || atDistance(sk, +state.dist)) && (!state.target || hits(sk, state.target));
+    const fits = sk => (!state.dist || atDistance(sk, +state.dist)) && (!state.target || aimedAt(sk, state.target));
     const rows = [];
     for (const sc of cards) {
       const found = { sta: [], vel: [], other: [] };
@@ -54,8 +51,8 @@
     rows.sort((a, b) => b.n - a.n || b.ev - a.ev || a.sc.name.localeCompare(b.sc.name) || a.sc.title.localeCompare(b.sc.title));
 
     const ctl = document.getElementById('debuff-filters'); ctl.innerHTML = '';
+    ctl.appendChild(sel('Style', [['', 'Any'], ...TARGETS], state.target, v => { state.target = v; render(opts); }));
     ctl.appendChild(sel('Distance', [['', 'Any'], ...DISTANCES.map((n, i) => [i + 1, n])], state.dist, v => { state.dist = v; render(opts); }));
-    ctl.appendChild(sel('Who it hits', [['', 'Anyone'], ...TARGETS], state.target, v => { state.target = v; render(opts); }));
 
     const chips = (list, dim) => list.map(({ sk, src }) =>
       `<span class="chip ${sk.rarity === 2 ? 'gold' : ''} ${dim ? 'nofit' : ''}" title="${esc(sk.desc)}">${esc(sk.name)} <span class="muted">${src}</span></span>`).join('') || '<span class="muted">·</span>';
