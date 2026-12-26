@@ -209,14 +209,15 @@
     ck.addEventListener('change', () => { state.oscale = ck.checked; render(); });
     cb.appendChild(ck); cb.appendChild(document.createTextNode('Count scaling unique effects (at cap)')); ctl.appendChild(cb);
     if (state.otype === 'Other' && state.omode === 'own') ctl.appendChild(sel('Trained at', STATS.map(t => [t, t + ' facility']), state.ofac, v => { state.ofac = v; render(); }));
-    const keys = { total: r => r.o.total, spd: r => r.o.g[0], sta: r => r.o.g[1], pow: r => r.o.g[2], gut: r => r.o.g[3], wit: r => r.o.g[4], sp: r => r.o.spMult, name: null };
+    const keys = { total: r => r.o.total, spd: r => r.o.g[0], sta: r => r.o.g[1], pow: r => r.o.g[2], gut: r => r.o.g[3], wit: r => r.o.g[4], sp: r => r.o.spMult, race: r => totals(r.sc)['Race Bonus'] || 0, name: null };
     const k = keys[state.osort];
     rows.sort(k ? (a, b) => k(b) - k(a) : (a, b) => a.sc.name.localeCompare(b.sc.name));
     const th = (key, label, cls = 'num') => `<th data-osort="${key}" class="${cls}">${label}${state.osort === key ? ' ▾' : ''}</th>`;
     const f = v => v ? v.toFixed(1) : '<span class="muted">·</span>';
-    let html = `<table class="sc-table"><thead><tr>${th('name', 'Card', '')}${th('spd', 'Speed')}${th('sta', 'Stamina')}${th('pow', 'Power')}${th('gut', 'Guts')}${th('wit', 'Wit')}${th('total', 'Total stats')}${th('sp', 'SP')}<th class="num">Multiplier</th></tr></thead><tbody>`;
+    let html = `<table class="sc-table"><thead><tr>${th('name', 'Card', '')}${th('race', 'Race bonus')}${th('spd', 'Speed')}${th('sta', 'Stamina')}${th('pow', 'Power')}${th('gut', 'Guts')}${th('wit', 'Wit')}${th('total', 'Total stats')}${th('sp', 'SP')}<th class="num">Multiplier</th></tr></thead><tbody>`;
     for (const { sc, o } of rows) {
       html += `<tr${FUTURE && !sc.released ? ' class="future"' : ''}><td><span class="rar-${sc.rarity}">${sc.rarity}</span> ${typeBadge(sc.type)} <a href="#card-${sc.id}" data-id="${sc.id}" class="card-link">${esc(sc.name)}</a> <span class="muted">${esc(sc.title)}</span></td>
+        <td class="num">${totals(sc)['Race Bonus'] ? totals(sc)['Race Bonus'] + '%' : f(0)}</td>
         ${o.g.map(v => `<td class="num">${f(v)}</td>`).join('')}<td class="num"><b>${o.total.toFixed(1)}</b></td>
         <td class="num"><b>${o.spMult.toFixed(1)}</b> <span class="muted" title="without multipliers">(flat ${+o.spFlat.toFixed(1)})</span></td><td class="num muted">×${o.mult.toFixed(2)}</td></tr>`;
     }
